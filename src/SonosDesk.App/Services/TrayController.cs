@@ -144,6 +144,15 @@ public sealed class TrayController : IDisposable
             });
         }
 
+        // PC audio with the input chosen last on the start page.
+        var pcAudio = _viewModel.PcAudio;
+        if (pcAudio.IsSupported)
+        {
+            items.Add(pcAudio.IsActive
+                ? TrayMenuItem.Action(L.T("pcaudio.tray_stop"), () => pcAudio.StopCommand.Execute(null), !pcAudio.IsBusy)
+                : TrayMenuItem.Action(group is null ? L.T("pcaudio.play") : L.F("pcaudio.tray_play", group.Name), () => pcAudio.StartCommand.Execute(null), group is not null && !pcAudio.IsBusy));
+        }
+
         if (_viewModel.RoomPresets.Count > 0)
         {
             items.Add(new TrayMenuItem

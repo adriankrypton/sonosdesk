@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using SonosDesk.Core.Interfaces;
 using SonosDesk.Core.Localization;
 using SonosDesk.Core.Models;
+using SonosDesk.Infrastructure.Audio;
 using SonosDesk.Infrastructure.Networking;
 
 namespace SonosDesk.Infrastructure.Receivers;
@@ -17,8 +18,9 @@ namespace SonosDesk.Infrastructure.Receivers;
 // - It replaces the stream's ICY title, so the receiver display shows "Station - via SonosDesk",
 //   alternating every 10 seconds with the current song when the station sends one.
 // - HTTPS streams work although the receiver itself only plays plain HTTP.
+// It also serves PC audio to Sonos (/live/…, WAV or FLAC) on the same port, so one firewall rule covers both.
 // Only the registered client address may open a relay URL; URLs contain a random 128-bit token.
-public sealed class StreamRelayServer : IStreamRelay, IDisposable
+public sealed class StreamRelayServer : IStreamRelay, ILiveStreamHost, IDisposable
 {
     public const int DownstreamMetaInt = 8192;
     public static readonly TimeSpan TitleAlternation = TimeSpan.FromSeconds(10);
@@ -34,6 +36,7 @@ public sealed class StreamRelayServer : IStreamRelay, IDisposable
     private readonly IPAddress _bindAddress;
     private readonly TimeProvider _time;
     private readonly ConcurrentDictionary<string, RelayEntry> _entries = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, LiveEntry> _live = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _connections = new(MaxConnections, MaxConnections);
     private readonly Lock _gate = new();
     private readonly CancellationTokenSource _shutdown = new();
@@ -55,6 +58,35 @@ public sealed class StreamRelayServer : IStreamRelay, IDisposable
     }
 
     internal int Port { get; private set; }
+
+    public event EventHandler<LiveStreamClientEvent>? ClientChanged;
+
+    public LiveStreamRegistration RegisterLive(IPcmSource source, PcAudioFormat format, string clientHost)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (!IPAddress.TryParse(clientHost, out var client))
+        {
+            throw new SonosException(SonosErrorKind.Rejected, L.T("receiver.local_only"));
+        }
+
+        EnsureListening();
+        var token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
+        var local = _localAddressFor(client);
+        var extension = format == PcAudioFormat.Flac ? ".flac" : ".wav";
+        var contentType = format == PcAudioFormat.Flac ? "audio/flac" : "audio/wav";
+        var url = new Uri(string.Create(CultureInfo.InvariantCulture, $"http://{local}:{Port}/live/{token}{extension}"));
+        _live[token] = new LiveEntry(source, format, Normalize(client), contentType, url);
+        _logger.LogInformation("Live audio registered for {Client} ({Type}, {Rate} Hz)", client, contentType, source.SampleRate);
+        return new LiveStreamRegistration(url, contentType);
+    }
+
+    public void ReleaseLive(Uri url)
+    {
+        if (LiveTokenOf(url.AbsolutePath) is { } token && _live.TryRemove(token, out var entry))
+        {
+            entry.Cancel();
+        }
+    }
 
     public async Task<RelayRegistration> RegisterAsync(Uri upstream, string displayTitle, string clientHost, CancellationToken cancellationToken = default)
     {
@@ -127,6 +159,11 @@ public sealed class StreamRelayServer : IStreamRelay, IDisposable
         }
 
         foreach (var entry in _entries.Values)
+        {
+            entry.Cancel();
+        }
+
+        foreach (var entry in _live.Values)
         {
             entry.Cancel();
         }
@@ -294,6 +331,12 @@ public sealed class StreamRelayServer : IStreamRelay, IDisposable
             return;
         }
 
+        if (request.Path.StartsWith("/live/", StringComparison.Ordinal))
+        {
+            await ServeLiveAsync(stream, request, remote, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         if (TokenOf("http://relay" + request.Path) is not { } token || !_entries.TryGetValue(token, out var entry))
         {
             await WriteStatusAsync(stream, "404 Not Found", cancellationToken).ConfigureAwait(false);
@@ -357,6 +400,124 @@ public sealed class StreamRelayServer : IStreamRelay, IDisposable
         {
             ArrayPool<byte>.Shared.Return(buffer);
         }
+    }
+
+    // Live PC audio: the format header, then the audio as it is captured. Each connection reads from now
+    // on; a speaker that connects again (after a pause) gets a fresh header.
+    private async Task ServeLiveAsync(Stream stream, RelayRequest request, IPAddress remote, CancellationToken cancellationToken)
+    {
+        if (LiveTokenOf(request.Path) is not { } token || !_live.TryGetValue(token, out var entry))
+        {
+            await WriteStatusAsync(stream, "404 Not Found", cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        if (!entry.Client.Equals(remote))
+        {
+            _logger.LogWarning("Live audio request from {Remote} rejected (registered for another device)", remote);
+            await WriteStatusAsync(stream, "403 Forbidden", cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        var head = new StringBuilder()
+            .Append("HTTP/1.1 200 OK\r\n")
+            .Append("Content-Type: ").Append(entry.ContentType).Append("\r\n")
+            .Append("Cache-Control: no-cache, no-store\r\n")
+            .Append("Connection: close\r\n")
+            .Append("Server: SonosDesk\r\n")
+            .Append("transferMode.dlna.org: Streaming\r\n")
+            .Append("contentFeatures.dlna.org: DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000\r\n")
+            .Append("\r\n");
+        await stream.WriteAsync(Encoding.Latin1.GetBytes(head.ToString()), cancellationToken).ConfigureAwait(false);
+        if (request.Method == "HEAD")
+        {
+            return;
+        }
+
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, entry.Token);
+        using var reader = entry.Source.Subscribe();
+        long sent = 0;
+        var reachedLimit = false;
+        ClientChanged?.Invoke(this, new LiveStreamClientEvent(entry.Url, Connected: true, 0));
+        try
+        {
+            if (entry.Format == PcAudioFormat.Flac)
+            {
+                var encoder = new FlacEncoder(entry.Source.SampleRate);
+                var header = encoder.StreamHeader();
+                await stream.WriteAsync(header, linked.Token).ConfigureAwait(false);
+                sent += header.Length;
+                var output = new ArrayBufferWriter<byte>(64 * 1024);
+                while (await reader.ReadAsync(linked.Token).ConfigureAwait(false) is { } block)
+                {
+                    output.ResetWrittenCount();
+                    encoder.Encode(block, output);
+                    if (output.WrittenCount > 0)
+                    {
+                        await stream.WriteAsync(output.WrittenMemory, linked.Token).ConfigureAwait(false);
+                        sent += output.WrittenCount;
+                    }
+                }
+            }
+            else
+            {
+                var header = WavHeader.Create(entry.Source.SampleRate);
+                await stream.WriteAsync(header, linked.Token).ConfigureAwait(false);
+                sent += header.Length;
+                while (await reader.ReadAsync(linked.Token).ConfigureAwait(false) is { } block)
+                {
+                    var room = WavHeader.MaxDataBytes - (sent - WavHeader.Size);
+                    if (room <= 0)
+                    {
+                        // The header promised no more; the speaker stops here and PcAudioService starts it again.
+                        reachedLimit = true;
+                        return;
+                    }
+
+                    var bytes = PcmBytes(block);
+                    var length = (int)Math.Min(bytes.Length, room);
+                    await stream.WriteAsync(bytes.AsMemory(0, length), linked.Token).ConfigureAwait(false);
+                    sent += length;
+                }
+            }
+        }
+        finally
+        {
+            ClientChanged?.Invoke(this, new LiveStreamClientEvent(entry.Url, Connected: false, sent, reachedLimit));
+        }
+    }
+
+    // WAV samples are little-endian.
+    internal static byte[] PcmBytes(short[] block)
+    {
+        var bytes = new byte[block.Length * 2];
+        if (BitConverter.IsLittleEndian)
+        {
+            Buffer.BlockCopy(block, 0, bytes, 0, bytes.Length);
+        }
+        else
+        {
+            for (var i = 0; i < block.Length; i++)
+            {
+                System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i * 2), block[i]);
+            }
+        }
+
+        return bytes;
+    }
+
+    internal static string? LiveTokenOf(string path)
+    {
+        const string prefix = "/live/";
+        if (!path.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var token = path[prefix.Length..];
+        var dot = token.IndexOf('.', StringComparison.Ordinal);
+        token = dot >= 0 ? token[..dot] : token;
+        return token.Length == 32 && token.All(char.IsAsciiHexDigitLower) ? token : null;
     }
 
     private async Task<HttpResponseMessage> OpenUpstreamAsync(Uri url, bool wantMetadata, CancellationToken cancellationToken)
@@ -473,6 +634,34 @@ public sealed class StreamRelayServer : IStreamRelay, IDisposable
     }
 
     internal sealed record RelayRequest(string Method, string Path, IReadOnlyDictionary<string, string> Headers);
+
+    private sealed class LiveEntry(IPcmSource source, PcAudioFormat format, IPAddress client, string contentType, Uri url)
+    {
+        private readonly CancellationTokenSource _cancel = new();
+
+        public IPcmSource Source { get; } = source;
+
+        public PcAudioFormat Format { get; } = format;
+
+        public IPAddress Client { get; } = client;
+
+        public string ContentType { get; } = contentType;
+
+        public Uri Url { get; } = url;
+
+        public CancellationToken Token => _cancel.Token;
+
+        public void Cancel()
+        {
+            try
+            {
+                _cancel.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        }
+    }
 
     private sealed class RelayEntry(Uri upstream, string title, IPAddress client, string contentType)
     {

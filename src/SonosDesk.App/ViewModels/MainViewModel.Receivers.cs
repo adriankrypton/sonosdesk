@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using SonosDesk.App.Services;
 using SonosDesk.Core.Interfaces;
 using SonosDesk.Core.Localization;
@@ -19,6 +20,7 @@ public sealed partial class MainViewModel
     private static readonly TimeSpan ReceiverBackgroundRefresh = TimeSpan.FromSeconds(20);
     private DispatcherTimer? _receiverTimer;
     private bool _syncingRoomItems;
+    private bool _activeTargetRestored;
 
     public ObservableCollection<ReceiverViewModel> Receivers { get; } = [];
 
@@ -36,6 +38,8 @@ public sealed partial class MainViewModel
     // The receiver the tray, hotkeys and the radio page currently act on (when one is selected).
     public ReceiverViewModel? ActiveReceiver => SelectedRoomItem as ReceiverViewModel;
 
+    public bool HasRoomItems => RoomItems.Count > 0;
+
     partial void OnCurrentPageChanged(AppPage value)
     {
         OnPropertyChanged(nameof(IsReceiverPage));
@@ -50,6 +54,7 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(ActiveReceiver));
         Radio.ReceiverTarget = value as ReceiverViewModel;
         Radio.TargetText = TargetDescription;
+        RememberActiveTarget(value);
         if (_syncingRoomItems || value is null)
         {
             return;
@@ -84,6 +89,34 @@ public sealed partial class MainViewModel
 
         CurrentPage = AppPage.Receiver;
         receiver.SetPageVisible(true);
+    }
+
+    // Remembers whether a receiver or a Sonos room was used last, so the flyout and the next start
+    // show that one (the Sonos room itself is the state service's active room).
+    private void RememberActiveTarget(object? item)
+    {
+        if (!_activeTargetRestored || item is null)
+        {
+            return;
+        }
+
+        var id = (item as ReceiverViewModel)?.Id;
+        if (_configuration.Current.ActiveReceiverId != id)
+        {
+            _ = SaveActiveReceiverAsync(id);
+        }
+    }
+
+    private async Task SaveActiveReceiverAsync(string? id)
+    {
+        try
+        {
+            await _configuration.UpdateAsync(s => s with { ActiveReceiverId = id });
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            Logger.LogWarning("Last used receiver could not be saved: {Message}", ex.Message);
+        }
     }
 
     [RelayCommand]
@@ -235,6 +268,12 @@ public sealed partial class MainViewModel
         Receivers.CollectionChanged += OnRoomSourcesChanged;
         ApplyReceivers(_configuration.Current);
         RebuildRoomItems();
+        if (_configuration.Current.ActiveReceiverId is { } lastId && Receivers.FirstOrDefault(r => r.Id == lastId) is { } last)
+        {
+            ShowReceiver(last);
+        }
+
+        _activeTargetRestored = true;
         _receiverTimer = new DispatcherTimer { Interval = ReceiverBackgroundRefresh };
         _receiverTimer.Tick += (_, _) => RefreshReceiversInBackground();
         _receiverTimer.Start();
@@ -278,6 +317,8 @@ public sealed partial class MainViewModel
         {
             _syncingRoomItems = false;
         }
+
+        OnPropertyChanged(nameof(HasRoomItems));
 
         RebuildReceiverChips();
     }

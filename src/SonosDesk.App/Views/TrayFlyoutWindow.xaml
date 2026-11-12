@@ -16,9 +16,9 @@
         UseLayoutRounding="True">
 
     <Window.InputBindings>
-        <KeyBinding Key="Space" Modifiers="Control" Command="{Binding SelectedGroup.PlayPauseCommand}" />
-        <KeyBinding Key="Right" Modifiers="Control" Command="{Binding SelectedGroup.NextCommand}" />
-        <KeyBinding Key="Left" Modifiers="Control" Command="{Binding SelectedGroup.PreviousCommand}" />
+        <KeyBinding Key="Space" Modifiers="Control" Command="{Binding PlayPauseActiveCommand}" />
+        <KeyBinding Key="Right" Modifiers="Control" Command="{Binding NextActiveCommand}" />
+        <KeyBinding Key="Left" Modifiers="Control" Command="{Binding PreviousActiveCommand}" />
         <KeyBinding Key="Up" Modifiers="Control" Command="{Binding VolumeUpCommand}" />
         <KeyBinding Key="Down" Modifiers="Control" Command="{Binding VolumeDownCommand}" />
     </Window.InputBindings>
@@ -57,20 +57,75 @@
         </Border>
 
         <!-- Empty state -->
-        <StackPanel Margin="0,8,0,12" Visibility="{Binding HasGroups, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
+        <StackPanel Margin="0,8,0,12" Visibility="{Binding HasRoomItems, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
             <ProgressBar IsIndeterminate="True" Height="4" Margin="0,0,0,12"
                          Visibility="{Binding IsSearching, Converter={StaticResource BoolToVisibility}}" />
             <TextBlock Text="{Binding EmptyText}" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" />
         </StackPanel>
 
-        <StackPanel Visibility="{Binding HasGroups, Converter={StaticResource BoolToVisibility}}">
-            <!-- Room picker -->
-            <ComboBox ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" DisplayMemberPath="Name"
+        <StackPanel Visibility="{Binding HasRoomItems, Converter={StaticResource BoolToVisibility}}">
+            <!-- Room picker: Sonos rooms and receivers, like the room list; shows the one used last -->
+            <ComboBox ItemsSource="{Binding RoomItems}" SelectedItem="{Binding SelectedRoomItem}" DisplayMemberPath="Name"
                       HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T flyout.active_room}" />
 
-            <!-- Now playing -->
+            <!-- Now playing: receiver -->
+            <Border Style="{StaticResource CardStyle}" Margin="0,10,0,0" Padding="12" DataContext="{Binding ActiveReceiver}"
+                    d:DataContext="{d:DesignInstance Type=vm:ReceiverViewModel}"
+                    Visibility="{Binding Converter={StaticResource NullToVisibility}}">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="72" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ContentPresenter Width="72" Height="72" Content="{Binding}" ContentTemplate="{StaticResource AlbumArtTemplate}" />
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontSize="11" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding DisplayTitle, TargetNullValue={l:T flyout.nothing_playing}}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding DisplayArtist}" Style="{StaticResource SecondaryTextStyle}" TextTrimming="CharacterEllipsis"
+                                       Visibility="{Binding DisplayArtist, Converter={StaticResource NullToVisibility}}" />
+                            <TextBlock Text="{Binding SourceText}" FontSize="11" Margin="0,2,0,0" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{l:T group.unreachable}" FontSize="11" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
+                                       Visibility="{Binding IsReachable, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Live radio cannot skip, like radio on Sonos -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                        <Button Style="{StaticResource IconButtonStyle}" Content="&#xE892;" Width="40" Height="40" IsEnabled="False"
+                                AutomationProperties.Name="{l:T flyout.previous}" />
+                        <Grid Width="54" Height="54" Margin="12,0">
+                            <Button Style="{StaticResource PlayButtonStyle}" Width="46" Height="46" FontSize="18"
+                                    Content="{Binding IsPlaying, Converter={StaticResource PlayPauseGlyph}}" Command="{Binding PlayPauseCommand}"
+                                    IsEnabled="{Binding CanPlay}"
+                                    AutomationProperties.Name="{Binding IsPlaying, Converter={StaticResource PlayPauseText}}" />
+                            <views:BusySpinner Thickness="2.5" Foreground="{DynamicResource AccentFillColorDefaultBrush}"
+                                               Visibility="{Binding IsBuffering, Converter={StaticResource BoolToVisibility}}" />
+                        </Grid>
+                        <Button Style="{StaticResource IconButtonStyle}" Content="&#xE893;" Width="40" Height="40" IsEnabled="False"
+                                AutomationProperties.Name="{l:T flyout.next}" />
+                    </StackPanel>
+
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="32" />
+                        </Grid.ColumnDefinitions>
+                        <Button Style="{StaticResource IconButtonStyle}" Width="32" Height="32" Content="{Binding IsMuted, Converter={StaticResource MuteGlyph}}"
+                                Command="{Binding ToggleMuteCommand}" AutomationProperties.Name="{l:T flyout.mute}" />
+                        <Slider Grid.Column="1" Margin="6,0" VerticalAlignment="Center" Minimum="0" Maximum="100" IsMoveToPointEnabled="True"
+                                SmallChange="1" LargeChange="5" Value="{Binding Volume, Mode=TwoWay}" AutomationProperties.Name="{l:T flyout.volume}" />
+                        <TextBlock Grid.Column="2" Text="{Binding Volume}" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource SecondaryTextStyle}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Now playing: Sonos room -->
             <Border Style="{StaticResource CardStyle}" Margin="0,10,0,0" Padding="12" DataContext="{Binding SelectedGroup}"
-                    d:DataContext="{d:DesignInstance Type=vm:GroupViewModel}">
+                    d:DataContext="{d:DesignInstance Type=vm:GroupViewModel}"
+                    Visibility="{Binding DataContext.ActiveReceiver, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource NullToVisibility}, ConverterParameter=Invert}">
                 <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions>

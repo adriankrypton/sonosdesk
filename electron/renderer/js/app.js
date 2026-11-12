@@ -1,16 +1,19 @@
 import { html, render } from '../vendor/lit-html/lit-html.js';
 import { api, connectEvents } from './api.js';
-import { loadLanguage, t } from './i18n.js';
-import { receiverDisplay } from './format.js';
+import { currentLanguage, loadLanguage, t } from './i18n.js';
+import { discoveryText, emptyRoomsText, receiverDisplay, sourceText } from './format.js';
 import {
-  state, invalidate, setRenderer, isGroupBuffering, isGroupPlaying, receiverLocal, selectedReceiver, targetGroup,
+  state, invalidate, setRenderer, groupVolume, isGroupBuffering, isGroupPlaying, receiverLocal, receiverVolume, selectedReceiver, targetGroup,
 } from './state.js';
-import { closeDialog, closeMenu, notify } from './ui.js';
+import { closeDialog, closeMenu, dismissNotice, notify } from './ui.js';
 import { applyGroup, applyReceiver, applySettings, applySnapshot, refreshStations, selectGroup, selectReceiver, showPage } from './actions/core.js';
-import { adjustGroupVolume, nextTrack, pauseAll, previousTrack, rescan, toggleGroupMute, togglePlay } from './actions/sonos.js';
-import { adjustReceiverVolume, toggleReceiverMute, toggleReceiverPlay } from './actions/receivers.js';
-import { playSavedStationById } from './actions/radio.js';
+import {
+  adjustGroupVolume, nextTrack, pauseAll, playFavorite, previousTrack, rescan, setGroupVolume, toggleGroupMute, togglePlay,
+} from './actions/sonos.js';
+import { adjustReceiverVolume, setReceiverVolume, toggleReceiverMute, toggleReceiverPlay } from './actions/receivers.js';
+import { playSavedStationById, stationLogo } from './actions/radio.js';
 import { checkUpdates } from './actions/settings.js';
+import { applyPcAudioState, loadPcAudio, onCaptureRequest } from './actions/pcaudio.js';
 import { sidebarView } from './views/sidebar.js';
 import { nowPlayingView } from './views/nowplaying.js';
 import { receiverView } from './views/receiver.js';
@@ -91,29 +94,45 @@ function renderAll() {
   syncTray();
 }
 
-// ---- Tray ----
+// ---- Tray menu and flyout ----
+
+const clock = (date) => date.toLocaleTimeString(document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' });
 
 function trayState() {
   const receiver = selectedReceiver();
   const group = receiver ? null : targetGroup();
   const rooms = [
-    ...state.groups.map((g) => ({ kind: 'group', id: g.id, name: g.name, active: !receiver && group?.id === g.id })),
-    ...state.receivers.map((r) => ({ kind: 'receiver', id: r.id, name: r.name, active: receiver?.id === r.id })),
+    ...state.groups.map((g) => ({
+      kind: 'group', id: g.id, name: g.name, active: !receiver && group?.id === g.id, playing: isGroupPlaying(g), grouped: Boolean(g.isGroup),
+    })),
+    ...state.receivers.map((r) => ({ kind: 'receiver', id: r.id, name: r.name, active: receiver?.id === r.id, playing: Boolean(r.playing) })),
   ];
+  const discovery = state.discovery;
   const base = {
     rooms,
-    stations: state.stations.map((s) => ({ id: s.id, name: s.name })),
+    stations: state.stations.map((s) => ({ id: s.id, name: s.name, logoUrl: stationLogo(s) })),
     volumeStep: state.settings?.volumeStep ?? 5,
+    favorites: state.favorites.items.map((f) => ({ id: f.id, title: f.title, artUrl: f.artUrl })),
+    canPlayFavorites: Boolean(group) && state.capabilities.has('favorites'),
+    notice: state.notice ? { message: state.notice.message, severity: state.notice.severity } : null,
+    connected: state.connected,
+    discovery: discoveryText(discovery, t, clock),
+    emptyText: emptyRoomsText(discovery, t),
+    searching: !discovery || discovery.phase === 'searching',
+    language: currentLanguage(),
   };
   if (receiver) {
-    const display = receiverDisplay(receiver, { buffering: receiverLocal(receiver.id).buffering }, t);
+    const buffering = receiverLocal(receiver.id).buffering;
+    const display = receiverDisplay(receiver, { buffering }, t);
     return {
       ...base,
       target: { kind: 'receiver', id: receiver.id, name: receiver.name },
       title: [display.title, display.artist].filter(Boolean).join(' – ') || null,
+      track: { title: display.title, artist: display.artist, source: display.source, artUrl: receiver.playing ? receiver.artUrl : null },
       playing: receiver.playing,
-      buffering: receiverLocal(receiver.id).buffering,
+      buffering,
       muted: receiver.muted,
+      volume: receiverVolume(receiver),
       canNext: false,
       canPrevious: false,
       canPlayStations: true,
@@ -129,9 +148,18 @@ function trayState() {
     ...base,
     target: { kind: 'group', id: group.id, name: group.name },
     title: [playback?.displayTitle, playback?.displayArtist].filter(Boolean).join(' – ') || null,
+    track: {
+      title: playback?.displayTitle,
+      artist: playback?.displayArtist,
+      source: playback?.nowPlayingHint || sourceText(playback, t),
+      error: group.error,
+      artUrl: playback?.artUrl,
+    },
     playing: isGroupPlaying(group),
     buffering: isGroupBuffering(group),
     muted: group.muted,
+    volume: groupVolume(group),
+    volumeFixed: Boolean(group.volumeFixed),
     canNext: playback ? playback.canSkipNext !== false : true,
     canPrevious: playback ? playback.canSkipPrevious !== false : true,
     canPlayStations: state.capabilities.has('playStreamUrl'),
@@ -204,6 +232,21 @@ function runCommand(command) {
       break;
     }
 
+    case 'setVolume': {
+      const value = Number(command.value);
+      if (!Number.isFinite(value)) {
+        break;
+      }
+
+      if (receiver) {
+        setReceiverVolume(receiver, value);
+      } else if (group && !group.volumeFixed) {
+        setGroupVolume(group, value);
+      }
+
+      break;
+    }
+
     case 'mute':
       if (receiver) {
         toggleReceiverMute(receiver);
@@ -223,8 +266,23 @@ function runCommand(command) {
     case 'playStation':
       playSavedStationById(command.id);
       break;
+    case 'playFavorite': {
+      const favorite = state.favorites.items.find((f) => f.id === command.id);
+      if (favorite) {
+        playFavorite(favorite);
+      }
+
+      break;
+    }
+
     case 'pauseAll':
       pauseAll();
+      break;
+    case 'rescan':
+      rescan();
+      break;
+    case 'dismissNotice':
+      dismissNotice();
       break;
     case 'open':
       if (command.page === 'settings') {
@@ -312,6 +370,12 @@ function onEvent(message) {
     case 'receiver':
       applyReceiver(message.data);
       break;
+    case 'pcAudio':
+      applyPcAudioState(message.data);
+      break;
+    case 'pcAudioCapture':
+      onCaptureRequest(message.data);
+      break;
     case 'discovery':
       state.discovery = message.data;
       invalidate();
@@ -345,6 +409,7 @@ async function boot() {
     const snapshot = await api.get('/api/snapshot');
     await applySnapshot(snapshot);
     await refreshStations();
+    await loadPcAudio();
     state.booted = true;
     invalidate();
   } catch {

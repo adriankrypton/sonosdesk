@@ -29,6 +29,9 @@ public interface ISonosPlaybackService
 
     Task PlayStreamAsync(string groupId, Uri streamUrl, string title, Uri? artworkUrl = null, CancellationToken cancellationToken = default);
 
+    /// <summary>Plays a live stream SonosDesk serves itself (PC audio, WAV or FLAC) as a plain HTTP resource.</summary>
+    Task PlayLiveAudioAsync(string groupId, Uri streamUrl, string contentType, string title, CancellationToken cancellationToken = default);
+
     Task SeekAsync(string groupId, TimeSpan position, CancellationToken cancellationToken = default);
 
     Task SetCrossfadeAsync(string groupId, bool enabled, CancellationToken cancellationToken = default);

@@ -85,16 +85,20 @@ WPF app; the Mac app is new in 0.1.1 and does not have every extra yet.
 | Volume per room and group, mute, sound (bass, treble, loudness, night sound, speech) | ✓ | ✓ |
 | Favorites, queue, party mode, grouping/ungrouping rooms | ✓ | ✓ |
 | Internet radio, *My stations* (rename, delete, own logo, own stream URL) | ✓ | ✓ |
+| PC audio on a room: what the computer plays, microphone, line-in, virtual cable | ✓ | ✓ ² |
 | Pioneer receivers (radio, volume, sound, listening mode, coupling with a room) | ✓ | ✓ |
 | Speaker info (right-click → *Info*) | ✓ | ✓ |
 | Tray / menu bar menu, global hotkeys, media keys, start at login, light/dark | ✓ | ✓ |
 | Update hint for new releases | ✓ | ✓ |
 | Group composer, areas, station folders | ✓ | – |
 | Editing volume profiles, quick actions and schedules | ✓ | – ¹ |
-| Tray flyout, Windows media overlay, rearranging start page cards | ✓ | – |
+| Flyout with quick controls (left click on the tray / menu bar icon) | ✓ | ✓ |
+| Windows media overlay, rearranging start page cards | ✓ | – |
 | 8 languages | ✓ | ✓ |
 
 ¹ Schedules that already exist in the settings (for example created on Windows) still run on the Mac.
+
+² On the Mac: microphones, line-in and virtual audio devices; for what the Mac plays, install a virtual device such as BlackHole.
 
 ## Highlights
 
@@ -120,6 +124,8 @@ WPF app; the Mac app is new in 0.1.1 and does not have every extra yet.
   directory: search, genres, countries, *My stations* with custom logos and your own stream URLs
 - For radio SonosDesk shows the **song that is currently on air** instead of cryptic stream names
 - Stations you start appear in the official Sonos app as "Station · via SonosDesk"
+- **PC audio:** play what the PC plays – or a microphone, line-in or virtual cable (VB-CABLE, BlackHole) – on
+  any room, as WAV or FLAC ([how it works](docs/pc-audio.md))
 
 **AV receivers (Pioneer VSX)**
 - Add a receiver via right-click on the room list; it then works like a Sonos room (play/stop, volume,
@@ -130,7 +136,8 @@ WPF app; the Mac app is new in 0.1.1 and does not have every extra yet.
 **Desktop integration**
 - **Windows:** tray icon – left click opens a compact flyout, right click a full menu; media keys and the
   Windows media overlay control the active room
-- **Mac:** menu bar icon with now playing, play/pause, next/previous, volume, rooms and *My stations*
+- **Mac:** menu bar icon – click opens a compact flyout (now playing, play/pause, next/previous, volume slider,
+  rooms, favorites, *My stations*), right click or Control-click the full menu
 - SonosDesk keeps running when the window is closed
 - Global hotkeys, start at login, light/dark theme
 - **8 languages:** English, Deutsch, Français, Español, Italiano, Nederlands, Polski, Русский
@@ -209,7 +216,7 @@ The UI language follows the system; you can change it under *Settings*.
 | *Radio* | Browse and search stations, ☆ saves them to *My stations*; rename, delete or give them your own logo; add your own stream URL |
 | Receiver | Same page as a room: *My stations* to tap and play, volume, listening mode, bass/treble, coupling with a Sonos room |
 | Tray icon (Windows) | Left click: flyout · right click: rooms, favorites, stations, areas, volume profiles, party mode, sleep timer, quick actions, exit · double click: main window |
-| Menu bar icon (Mac) | Now playing, play/pause, next/previous, louder/quieter, mute, rooms, *My stations*, pause all, open, settings, quit |
+| Menu bar icon (Mac) | Click: flyout · right click / Control-click: now playing, play/pause, next/previous, louder/quieter, mute, rooms, *My stations*, pause all, open, settings, quit |
 | *Settings* | Theme, language, start at login, discovery and manual addresses, volume step, hotkeys, updates (Windows also: media overlay, profiles, quick actions, schedules) |
 
 Windows only: click a single speaker of a group to play only there, **Ctrl+click** several rooms and then

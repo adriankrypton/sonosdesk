@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -52,6 +53,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         IAppShell shell,
         SettingsViewModel settings,
         RadioViewModel radio,
+        PcAudioViewModel pcAudio,
         StationLogoService logos,
         IRadioLogoResolver logoResolver,
         UpdateService updates,
@@ -70,6 +72,8 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         _receiverSync = receiverSync;
         Radio = radio;
         Radio.TargetResolver = PrepareTargetAsync;
+        PcAudio = pcAudio;
+        PcAudio.TargetProvider = () => SelectedGroup;
         _logos = logos;
         _logoResolver = logoResolver;
         _state = state;
@@ -87,6 +91,8 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         _state.ActiveRoomChanged += OnActiveRoomChanged;
         _discovery.StatusChanged += OnDiscoveryStatusChanged;
         _configuration.SettingsChanged += OnSettingsChanged;
+        Favorites.CollectionChanged += OnFavoriteSourcesChanged;
+        Radio.SavedStations.CollectionChanged += OnFavoriteSourcesChanged;
 
         _ticker = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _ticker.Tick += (_, _) =>
@@ -102,6 +108,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         ApplyDiscoveryStatus(discovery.Status);
         SyncGroups();
         InitializeReceivers();
+        OnFavoriteSourcesChanged(null, new(NotifyCollectionChangedAction.Reset));
     }
 
     public UserNotifier Notifications => Notifier;
@@ -109,6 +116,8 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     public SettingsViewModel Settings { get; }
 
     public RadioViewModel Radio { get; }
+
+    public PcAudioViewModel PcAudio { get; }
 
     public UpdateService Updates { get; }
 
@@ -149,6 +158,36 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     public partial bool IsLoadingFavorites { get; private set; }
+
+    // The favorites card: Sonos favorites first, then "Meine Sender" (A–Z) that are not already a Sonos favorite.
+    public ObservableCollection<object> FavoriteTiles { get; } = [];
+
+    public bool ShowFavoritesCard => SupportsFavorites || FavoriteTiles.Count > 0;
+
+    public bool HasAnyFavorites => FavoriteTiles.Count > 0;
+
+    private void OnFavoriteSourcesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        var titles = Favorites.Select(f => f.Title).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+        IEnumerable<RadioStationViewModel> stations = _control.Supports(SonosCapabilities.PlayStreamUrl)
+            ? Radio.SavedStations
+                .Where(s => !titles.Contains(s.Name))
+                .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
+            : [];
+        var tiles = Favorites.Cast<object>().Concat(stations).ToList();
+
+        if (!tiles.SequenceEqual(FavoriteTiles))
+        {
+            FavoriteTiles.Clear();
+            foreach (var tile in tiles)
+            {
+                FavoriteTiles.Add(tile);
+            }
+        }
+
+        OnPropertyChanged(nameof(ShowFavoritesCard));
+        OnPropertyChanged(nameof(HasAnyFavorites));
+    }
 
     // ---- Group composer ----
 
@@ -208,6 +247,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             receiver.RefreshLocalizedTexts();
         }
 
+        PcAudio.RefreshLocalizedTexts();
         UpdateSelectionMarks();
     }
 
@@ -220,6 +260,8 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         _state.ActiveRoomChanged -= OnActiveRoomChanged;
         _discovery.StatusChanged -= OnDiscoveryStatusChanged;
         _configuration.SettingsChanged -= OnSettingsChanged;
+        Favorites.CollectionChanged -= OnFavoriteSourcesChanged;
+        Radio.SavedStations.CollectionChanged -= OnFavoriteSourcesChanged;
     }
 
     // ---- Actions for tray menu and hotkeys (operate on the active group) ----
@@ -259,6 +301,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     partial void OnSelectedGroupChanged(GroupViewModel? value)
     {
         Radio.TargetGroup = value;
+        PcAudio.TargetChanged();
         Radio.TargetText = TargetDescription;
         RebuildRoomToggles();
         OnQueueTargetChanged(value);
@@ -393,6 +436,16 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
                 await _state.RefreshTopologyAsync(ct);
             },
             L.T("main.group_dissolved"));
+
+    // Flyout shortcuts: like the tray menu, they act on the receiver when one is the active target.
+    [RelayCommand]
+    private Task PlayPauseActive() => TogglePlayPauseActiveAsync();
+
+    [RelayCommand]
+    private Task NextActive() => NextActiveAsync();
+
+    [RelayCommand]
+    private Task PreviousActive() => PreviousActiveAsync();
 
     [RelayCommand]
     private void VolumeUp() => _ = AdjustActiveVolumeAsync(+1);
@@ -700,6 +753,14 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
 
     private void SyncSelectionFromState()
     {
+        // A rescan rebuilds the topology bit by bit. While the picked room is missing, the active room
+        // falls back to the first room; the current room stays selected until the picked one is back.
+        if (_state.PreferredActiveRoom is { } preferred && _state.Topology.FindRoom(preferred) is null
+            && SelectedGroup is { } current && Groups.Contains(current))
+        {
+            return;
+        }
+
         var activeId = _state.ActiveGroup?.Group.Id;
         var target = Groups.FirstOrDefault(g => g.Id == activeId) ?? Groups.FirstOrDefault();
         if (!ReferenceEquals(target, SelectedGroup))

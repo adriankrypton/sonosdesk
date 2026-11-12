@@ -3,13 +3,14 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, safeStorage, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, safeStorage, session, shell, systemPreferences } = require('electron');
 const { ServerProcess } = require('./lib/server');
 const { loadOrCreateSecretKey } = require('./lib/secret');
 const { Prefs } = require('./lib/prefs');
 const { MainI18n, resolveLanguage } = require('./lib/i18n');
 const { registerScheme, installHandler, ORIGIN } = require('./lib/protocol');
 const { TrayController } = require('./lib/tray');
+const { FlyoutController } = require('./lib/flyout');
 const { registerHotkeys, unregisterHotkeys } = require('./lib/hotkeys');
 
 const isMac = process.platform === 'darwin';
@@ -25,6 +26,7 @@ registerScheme();
 
 let mainWindow = null;
 let tray = null;
+let flyout = null;
 let server = null;
 let serverInfo = null;
 let quitting = false;
@@ -63,6 +65,7 @@ function sendCommand(command) {
 }
 
 function showWindow(page) {
+  flyout?.hide();
   if (!mainWindow || mainWindow.isDestroyed()) {
     createWindow(true);
   }
@@ -102,6 +105,8 @@ function createWindow(show) {
       sandbox: true,
       // Tray, hotkeys and the event stream keep working while the window is hidden.
       backgroundThrottling: false,
+      // PC audio records in this window, also when started from the tray or flyout.
+      autoplayPolicy: 'no-user-gesture-required',
       spellcheck: false,
       devTools: !app.isPackaged,
     },
@@ -123,6 +128,8 @@ function createWindow(show) {
       mainWindow.hide();
     } else {
       quitting = true;
+      // The hidden flyout would keep "window-all-closed" from firing.
+      flyout?.destroy();
     }
   });
 
@@ -336,6 +343,11 @@ function text(value, max) {
   return typeof value === 'string' ? value.slice(0, max) : '';
 }
 
+// Images only load through the API proxy (/api/art?u=…, /api/logo/…).
+function assetPath(value) {
+  return typeof value === 'string' && value.startsWith('/api/') ? value.slice(0, 4000) : null;
+}
+
 // The renderer is trusted, but the tray only takes what it needs, in bounded sizes.
 function sanitizeTrayState(state) {
   if (!state || typeof state !== 'object') {
@@ -356,9 +368,64 @@ function sanitizeTrayState(state) {
     canPrevious: state.canPrevious !== false,
     canPlayStations: state.canPlayStations !== false,
     volumeStep: Number.isInteger(state.volumeStep) ? state.volumeStep : 5,
-    rooms: list(state.rooms, (r) => ({ kind: text(r?.kind, 16), id: text(r?.id, 200), name: text(r?.name, 200), active: Boolean(r?.active) })),
-    stations: list(state.stations, (s) => ({ id: text(s?.id, 300), name: text(s?.name, 200) })),
+    rooms: list(state.rooms, (r) => ({
+      kind: text(r?.kind, 16), id: text(r?.id, 200), name: text(r?.name, 200), active: Boolean(r?.active), playing: Boolean(r?.playing), grouped: Boolean(r?.grouped),
+    })),
+    stations: list(state.stations, (s) => ({ id: text(s?.id, 300), name: text(s?.name, 200), logoUrl: assetPath(s?.logoUrl) })),
+    // Only the flyout uses the rest.
+    track: state.track && typeof state.track === 'object'
+      ? {
+        title: text(state.track.title, 300) || null,
+        artist: text(state.track.artist, 300) || null,
+        source: text(state.track.source, 300) || null,
+        error: text(state.track.error, 500) || null,
+        artUrl: assetPath(state.track.artUrl),
+      }
+      : null,
+    volume: Number.isFinite(state.volume) ? Math.min(100, Math.max(0, Math.round(state.volume))) : 0,
+    volumeFixed: Boolean(state.volumeFixed),
+    favorites: list(state.favorites, (f) => ({ id: text(f?.id, 300), title: text(f?.title, 200), artUrl: assetPath(f?.artUrl) })),
+    canPlayFavorites: Boolean(state.canPlayFavorites),
+    notice: state.notice && typeof state.notice === 'object'
+      ? { message: text(state.notice.message, 500), severity: ['info', 'success', 'warning', 'error'].includes(state.notice.severity) ? state.notice.severity : 'info' }
+      : null,
+    connected: state.connected !== false,
+    discovery: text(state.discovery, 300),
+    emptyText: text(state.emptyText, 500),
+    searching: Boolean(state.searching),
+    language: text(state.language, 8),
   };
+}
+
+const FLYOUT_COMMANDS = new Set(['toggle', 'next', 'previous', 'mute', 'select', 'playStation', 'playFavorite', 'setVolume', 'rescan', 'dismissNotice']);
+
+function onFlyoutCommand(command) {
+  if (!command || typeof command.type !== 'string') {
+    return;
+  }
+
+  switch (command.type) {
+    case 'open':
+      showWindow(command.page === 'settings' ? 'settings' : undefined);
+      return;
+    case 'quit':
+      quit();
+      return;
+    case 'hide':
+      flyout?.hide();
+      return;
+    default:
+      break;
+  }
+
+  if (FLYOUT_COMMANDS.has(command.type)) {
+    sendCommand({
+      type: command.type,
+      kind: command.kind === 'receiver' ? 'receiver' : 'group',
+      id: text(command.id, 300),
+      value: Number.isFinite(command.value) ? command.value : undefined,
+    });
+  }
 }
 
 function setupIpc() {
@@ -367,6 +434,13 @@ function setupIpc() {
     ? { version: app.getVersion(), platform: process.platform, arch: process.arch, packaged: app.isPackaged }
     : null));
   ipcMain.handle('shell:open-external', (event, url) => isTrustedSender(event) && openExternalSafe(String(url)));
+  ipcMain.handle('media:microphone', async (event) => {
+    if (!isTrustedSender(event)) {
+      return false;
+    }
+
+    return isMac ? systemPreferences.askForMediaAccess('microphone') : true;
+  });
   ipcMain.handle('app:open-logs', async (event) => {
     if (isTrustedSender(event)) {
       await shell.openPath(app.getPath('logs'));
@@ -374,7 +448,24 @@ function setupIpc() {
   });
   ipcMain.on('tray:state', (event, state) => {
     if (isTrustedSender(event)) {
-      tray?.update(sanitizeTrayState(state));
+      const clean = sanitizeTrayState(state);
+      tray?.update(clean);
+      flyout?.update(clean);
+    }
+  });
+  ipcMain.on('flyout:ready', (event) => {
+    if (flyout?.isSender(event)) {
+      flyout.sendState();
+    }
+  });
+  ipcMain.on('flyout:size', (event, height) => {
+    if (flyout?.isSender(event)) {
+      flyout.resize(Number(height));
+    }
+  });
+  ipcMain.on('flyout:command', (event, command) => {
+    if (flyout?.isSender(event)) {
+      onFlyoutCommand(command);
     }
   });
   ipcMain.on('settings:changed', (event, payload) => {
@@ -413,11 +504,28 @@ function setupAppMenu() {
   ]));
 }
 
+// Audio input (PC audio on the Mac) is the only device the main window may use; no camera, no screen.
+function isAudioOnly(details) {
+  const types = details?.mediaTypes ?? (details?.mediaType ? [details.mediaType] : []);
+  return types.length > 0 && types.every((type) => type === 'audio');
+}
+
 function restrictPermissions() {
-  session.defaultSession.setPermissionRequestHandler((_contents, permission, callback) => {
+  session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
+    if (permission === 'media') {
+      callback(Boolean(mainWindow) && contents === mainWindow.webContents && isAudioOnly(details));
+      return;
+    }
+
     callback(permission === 'clipboard-sanitized-write');
   });
-  session.defaultSession.setPermissionCheckHandler((_contents, permission) => permission === 'clipboard-sanitized-write');
+  session.defaultSession.setPermissionCheckHandler((contents, permission, origin, details) => {
+    if (permission === 'media') {
+      return Boolean(mainWindow) && contents === mainWindow.webContents && origin === ORIGIN && isAudioOnly(details);
+    }
+
+    return permission === 'clipboard-sanitized-write';
+  });
 }
 
 if (!app.requestSingleInstanceLock()) {
@@ -438,12 +546,23 @@ if (!app.requestSingleInstanceLock()) {
     i18n.setLanguage(resolveLanguage(prefs.get('language'), app.getLocale()));
     const theme = prefs.get('theme');
     nativeTheme.themeSource = ['light', 'dark'].includes(theme) ? theme : 'system';
-    nativeTheme.on('updated', () => mainWindow?.setBackgroundColor(backgroundColor()));
+    nativeTheme.on('updated', () => {
+      mainWindow?.setBackgroundColor(backgroundColor());
+      flyout?.themeChanged();
+    });
     restrictPermissions();
     installHandler({ rendererDir: RENDERER_DIR, getServer: () => serverInfo });
     setupIpc();
     setupAppMenu();
 
+    flyout = new FlyoutController({
+      isMac,
+      preload: path.join(__dirname, 'flyout-preload.js'),
+      url: `${ORIGIN}/flyout.html`,
+      devTools: !app.isPackaged,
+      getAnchor: () => tray?.bounds(),
+      backgroundColor,
+    });
     tray = new TrayController({
       icon: path.join(__dirname, 'assets', isMac ? 'trayTemplate.png' : 'icon.ico'),
       isMac,
@@ -451,8 +570,11 @@ if (!app.requestSingleInstanceLock()) {
       onCommand: sendCommand,
       onOpen: (page) => showWindow(page),
       onQuit: () => quit(),
+      onClick: (bounds) => flyout.toggle(bounds),
     });
     tray.create();
+    // Loaded hidden right away, so the first click shows it without a blank frame.
+    flyout.create();
 
     createWindow(!prefs.get('startMinimized'));
     startServer();

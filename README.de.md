@@ -85,16 +85,20 @@ ursprüngliche WPF-App; die Mac-App ist mit 0.1.1 neu und hat noch nicht alle Ex
 | Lautstärke pro Raum und Gruppe, Stummschalten, Klang (Bässe, Höhen, Loudness, Nachtmodus, Sprache) | ✓ | ✓ |
 | Favoriten, Warteschlange, Party-Modus, Räume gruppieren/trennen | ✓ | ✓ |
 | Internetradio, *Meine Sender* (umbenennen, löschen, eigenes Logo, eigene Stream-URL) | ✓ | ✓ |
+| PC-Audio in einem Raum: was der Computer wiedergibt, Mikrofon, Line-In, virtuelles Kabel | ✓ | ✓ ² |
 | Pioneer-Receiver (Radio, Lautstärke, Klang, Hörmodus, Kopplung mit einem Raum) | ✓ | ✓ |
 | Lautsprecher-Info (Rechtsklick → *Info*) | ✓ | ✓ |
 | Menü im Infobereich / in der Menüleiste, globale Tastenkürzel, Medientasten, Autostart, hell/dunkel | ✓ | ✓ |
 | Update-Hinweis bei neuen Versionen | ✓ | ✓ |
 | Gruppen-Assistent, Bereiche, Sender-Ordner | ✓ | – |
 | Lautstärkeprofile, Schnellaktionen und Zeitpläne bearbeiten | ✓ | – ¹ |
-| Tray-Flyout, Windows-Medienanzeige, Karten der Startseite anordnen | ✓ | – |
+| Flyout mit Schnellsteuerung (Linksklick auf das Symbol im Infobereich / in der Menüleiste) | ✓ | ✓ |
+| Windows-Medienanzeige, Karten der Startseite anordnen | ✓ | – |
 | 8 Sprachen | ✓ | ✓ |
 
 ¹ Zeitpläne, die schon in den Einstellungen stehen (z. B. unter Windows angelegt), laufen auch auf dem Mac.
+
+² Auf dem Mac: Mikrofone, Line-In und virtuelle Audiogeräte; für das, was der Mac wiedergibt, ein virtuelles Gerät wie BlackHole installieren.
 
 ## Funktionen
 
@@ -121,6 +125,8 @@ ursprüngliche WPF-App; die Mac-App ist mit 0.1.1 neu und hat noch nicht alle Ex
   Suche, Genres, Länder, *Meine Sender* mit eigenen Logos und eigenen Stream-URLs
 - Beim Radio zeigt SonosDesk den **Song, der gerade läuft**, statt kryptischer Stream-Namen
 - Gestartete Sender erscheinen in der offiziellen Sonos-App als „Sender · via SonosDesk“
+- **PC-Audio:** spiele ab, was der PC wiedergibt – oder ein Mikrofon, Line-In oder virtuelles Kabel (VB-CABLE,
+  BlackHole) – in einem beliebigen Raum, als WAV oder FLAC ([so funktioniert es](docs/pc-audio.md))
 
 **AV-Receiver (Pioneer VSX)**
 - Receiver per Rechtsklick in die Raumliste hinzufügen; danach funktioniert er wie ein Sonos-Raum
@@ -131,8 +137,8 @@ ursprüngliche WPF-App; die Mac-App ist mit 0.1.1 neu und hat noch nicht alle Ex
 **Integration in den Desktop**
 - **Windows:** Symbol im Infobereich – Linksklick öffnet ein kompaktes Flyout, Rechtsklick ein vollständiges
   Menü; Medientasten und die Windows-Medienanzeige steuern den aktiven Raum
-- **Mac:** Symbol in der Menüleiste mit aktueller Wiedergabe, Abspielen/Pause, vor/zurück, Lautstärke,
-  Räumen und *Meine Sender*
+- **Mac:** Symbol in der Menüleiste – Klick öffnet ein kompaktes Flyout (aktuelle Wiedergabe, Abspielen/Pause,
+  vor/zurück, Lautstärkeregler, Räume, Favoriten, *Meine Sender*), Rechtsklick oder Ctrl-Klick das vollständige Menü
 - SonosDesk läuft weiter, wenn das Fenster geschlossen ist
 - Globale Tastenkürzel, Start bei der Anmeldung, helles/dunkles Design
 - **8 Sprachen:** Deutsch, English, Français, Español, Italiano, Nederlands, Polski, Русский
@@ -214,7 +220,7 @@ Die Sprache richtet sich nach dem System und lässt sich unter *Einstellungen* �
 | *Radio* | Sender suchen und stöbern, ☆ speichert sie unter *Meine Sender*; umbenennen, löschen oder ein eigenes Logo vergeben; eigene Stream-URL hinzufügen |
 | Receiver | Dieselbe Seite wie ein Raum: *Meine Sender* antippen und abspielen, Lautstärke, Hörmodus, Bässe/Höhen, Kopplung mit einem Sonos-Raum |
 | Symbol im Infobereich (Windows) | Linksklick: Flyout · Rechtsklick: Räume, Favoriten, Sender, Bereiche, Lautstärkeprofile, Party-Modus, Schlaf-Timer, Schnellaktionen, Beenden · Doppelklick: Hauptfenster |
-| Symbol in der Menüleiste (Mac) | Aktuelle Wiedergabe, Abspielen/Pause, vor/zurück, lauter/leiser, stumm, Räume, *Meine Sender*, alle pausieren, öffnen, Einstellungen, beenden |
+| Symbol in der Menüleiste (Mac) | Klick: Flyout · Rechtsklick / Ctrl-Klick: aktuelle Wiedergabe, Abspielen/Pause, vor/zurück, lauter/leiser, stumm, Räume, *Meine Sender*, alle pausieren, öffnen, Einstellungen, beenden |
 | *Einstellungen* | Design, Sprache, Start bei der Anmeldung, Gerätesuche und manuelle Adressen, Lautstärkeschritt, Tastenkürzel, Updates (unter Windows außerdem Medienanzeige, Profile, Schnellaktionen, Zeitpläne) |
 
 Nur unter Windows: einen einzelnen Lautsprecher einer Gruppe anklicken, um nur dort zu spielen, mit

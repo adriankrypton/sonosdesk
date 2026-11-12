@@ -31,6 +31,12 @@ public interface ISonosStateService : IAsyncDisposable
 
     string? ActiveRoom { get; }
 
+    /// <summary>
+    /// The room that was picked, even while it is missing from the topology (during a rescan) and
+    /// <see cref="ActiveRoom"/> falls back to another room.
+    /// </summary>
+    string? PreferredActiveRoom { get; }
+
     GroupSnapshot? ActiveGroup { get; }
 
     bool IsUiActive { get; set; }
@@ -135,6 +141,17 @@ public sealed class SonosStateService : ISonosStateService
             lock (_gate)
             {
                 return ResolveActiveRoom();
+            }
+        }
+    }
+
+    public string? PreferredActiveRoom
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _activeRoom;
             }
         }
     }
@@ -457,6 +474,7 @@ public sealed class SonosStateService : ISonosStateService
             || !playback.IsRadio
             || !playback.IsPlaying
             || playback.StreamUri is not { } streamUri
+            || PcAudioService.IsLiveStreamUrl(streamUri)
             || StreamTitleParser.Parse(playback.Track.StreamContent) is { IsSong: true })
         {
             return playback;

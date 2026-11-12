@@ -36,6 +36,8 @@ export const state = {
   queue: { groupId: null, items: [], total: 0, loading: false, request: 0 },
   sound: { expanded: false, playerId: null, data: null, loading: false, request: 0 },
   receiverSound: { expanded: false, receiverId: null, data: null, loading: false },
+  // deviceId undefined: not chosen yet (the saved choice applies); null: what the default device plays.
+  pcAudio: { loaded: false, supported: false, capture: 'system', devices: [], session: null, deviceId: undefined, format: null, busy: false },
   busyChips: new Set(),
 
   radio: { initialized: false, query: '', country: undefined, results: [], header: null, loading: false, emptyKey: null },

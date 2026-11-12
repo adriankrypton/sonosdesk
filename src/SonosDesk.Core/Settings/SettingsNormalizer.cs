@@ -17,6 +17,7 @@ public static class SettingsNormalizer
 
         var quickActions = NormalizeQuickActions(settings.QuickActions);
         var quickActionIds = quickActions.Select(a => a.Id).ToHashSet(StringComparer.Ordinal);
+        var receivers = NormalizeReceivers(settings.Receivers);
 
         return settings with
         {
@@ -31,6 +32,7 @@ public static class SettingsNormalizer
             VolumeFadeMilliseconds = Math.Clamp(settings.VolumeFadeMilliseconds, 0, AppSettings.MaxVolumeFadeMilliseconds),
             DefaultRoom = TrimToNull(settings.DefaultRoom),
             ActiveRoom = TrimToNull(settings.ActiveRoom),
+            ActiveReceiverId = receivers.Any(r => r.Id == settings.ActiveReceiverId) ? settings.ActiveReceiverId : null,
             ManualPlayerAddresses = (settings.ManualPlayerAddresses ?? [])
                 .Select(TrimToNull)
                 .OfType<string>()
@@ -47,7 +49,9 @@ public static class SettingsNormalizer
             RadioCountryCode = NormalizeCountry(settings.RadioCountryCode),
             SkippedUpdateVersion = TrimToNull(settings.SkippedUpdateVersion) is { Length: <= 32 } skipped ? skipped : null,
             RoomPresets = NormalizePresets(settings.RoomPresets),
-            Receivers = NormalizeReceivers(settings.Receivers),
+            Receivers = receivers,
+            PcAudioDeviceId = TrimToNull(settings.PcAudioDeviceId) is { Length: <= 512 } device ? device : null,
+            PcAudioFormat = Enum.IsDefined(settings.PcAudioFormat) ? settings.PcAudioFormat : PcAudioFormat.Wav,
             HomeSectionOrder = (settings.HomeSectionOrder ?? [])
                 .Where(id => !string.IsNullOrWhiteSpace(id) && id.Length <= 32)
                 .Distinct(StringComparer.Ordinal)

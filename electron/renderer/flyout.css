@@ -1,0 +1,375 @@
+/* Menu bar / notification area flyout (flyout.html). Builds on styles.css. On the Mac the window has
+   the native popover material (vibrancy), so the page stays transparent and cards are translucent. */
+
+.flyout-body {
+  --fly-card: var(--card);
+  --fly-hover: var(--subtle-2);
+  --fly-selected: var(--subtle-2);
+  background: var(--bg);
+}
+
+.flyout-body.platform-darwin {
+  --fly-card: rgba(255, 255, 255, 0.55);
+  --fly-hover: rgba(0, 0, 0, 0.06);
+  --fly-selected: rgba(0, 0, 0, 0.08);
+  background: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  .flyout-body.platform-darwin {
+    --fly-card: rgba(255, 255, 255, 0.07);
+    --fly-hover: rgba(255, 255, 255, 0.08);
+    --fly-selected: rgba(255, 255, 255, 0.1);
+  }
+}
+
+#flyout {
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.fly {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.fly-loading {
+  display: flex;
+  justify-content: center;
+  padding: 32px 0;
+}
+
+/* ---- Header ---- */
+
+.fly-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -2px -4px -4px 0;
+}
+
+.fly-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.fly-actions {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.fly-notice {
+  margin: 0;
+}
+
+/* ---- Now playing ---- */
+
+.fly-card {
+  padding: 12px;
+  border: 1px solid var(--card-stroke);
+  border-radius: 10px;
+  background: var(--fly-card);
+}
+
+.fly-track {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.fly-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fly-meta > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fly-target,
+.fly-source {
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.fly-title {
+  font-weight: 600;
+}
+
+.fly-artist {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.fly-meta > .fly-error {
+  color: var(--critical);
+  font-size: 11px;
+  line-height: 15px;
+  white-space: normal;
+}
+
+.fly-transport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.fly-transport .play-wrap {
+  width: 52px;
+  height: 52px;
+  margin: 0 18px;
+}
+
+.fly-transport .play-btn {
+  width: 44px;
+  height: 44px;
+}
+
+.fly-transport .play-btn .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.fly-transport .spinner.ring {
+  width: 52px;
+  height: 52px;
+  border-width: 2.5px;
+}
+
+.fly-transport .icon-btn .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.fly-volume {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.fly-volume .volume-value {
+  color: var(--text-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ---- Sections ---- */
+
+.fly-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fly-label {
+  margin: 0 0 2px 2px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.fly-rooms {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 188px;
+  overflow-y: auto;
+}
+
+.fly-room {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fly-room:hover {
+  background: var(--fly-hover);
+}
+
+.fly-room.active {
+  background: var(--fly-selected);
+}
+
+.fly-room-icon {
+  display: flex;
+  color: var(--text-2);
+}
+
+.fly-room.active .fly-room-icon,
+.fly-room-check {
+  color: var(--accent-text);
+}
+
+.fly-room-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fly-room.active .fly-room-name {
+  font-weight: 600;
+}
+
+.fly-room-check {
+  display: flex;
+}
+
+/* Three small bars for rooms that play. */
+.fly-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.fly-eq i {
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--accent-text);
+  transform-origin: bottom;
+  animation: fly-eq 1s ease-in-out infinite;
+}
+
+.fly-eq i:nth-child(2) {
+  animation-delay: -0.4s;
+}
+
+.fly-eq i:nth-child(3) {
+  animation-delay: -0.7s;
+}
+
+@keyframes fly-eq {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fly-eq i {
+    animation: none;
+    transform: scaleY(0.7);
+  }
+}
+
+/* ---- Favorite and station tiles ---- */
+
+.fly-tiles {
+  display: flex;
+  gap: 8px;
+  margin: 0 -14px;
+  padding: 2px 14px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* The row scrolls with the wheel or trackpad; a scrollbar under the tiles would only add noise. */
+.fly-tiles::-webkit-scrollbar {
+  display: none;
+}
+
+.fly-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 64px;
+  padding: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+}
+
+.fly-tile:hover {
+  background: var(--fly-hover);
+}
+
+.fly-tile:disabled {
+  opacity: 0.45;
+  cursor: default;
+  background: transparent;
+}
+
+.fly-tile-label {
+  width: 100%;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Empty state and footer ---- */
+
+.fly-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 8px;
+  text-align: center;
+}
+
+.fly-empty-icon .icon {
+  width: 28px;
+  height: 28px;
+  color: var(--text-3);
+}
+
+.fly-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 -14px -12px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--divider);
+}
+
+.fly-discovery {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fly-foot .btn {
+  flex: none;
+}

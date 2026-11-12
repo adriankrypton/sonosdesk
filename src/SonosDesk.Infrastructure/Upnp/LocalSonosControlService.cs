@@ -362,6 +362,47 @@ internal sealed class LocalPlaybackService(LocalDeviceGateway gateway) : ISonosP
         await gateway.CallAsync(coordinator, SonosServiceTypes.AVTransport, "Play", cancellationToken, ("Speed", "1")).ConfigureAwait(false);
     }
 
+    // WAV and FLAC are no "mp3radio": the speaker gets the plain URL and the type in the metadata, so it
+    // picks the decoder from the stream and treats it as a never-ending broadcast.
+    public async Task PlayLiveAudioAsync(string groupId, Uri streamUrl, string contentType, string title, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(streamUrl);
+        if (!streamUrl.IsAbsoluteUri || streamUrl.Scheme != Uri.UriSchemeHttp)
+        {
+            throw new SonosException(SonosErrorKind.Rejected, L.T("infra.local.stream_scheme"));
+        }
+
+        var coordinator = gateway.Coordinator(groupId);
+        await gateway.CallAsync(coordinator, SonosServiceTypes.AVTransport, "SetAVTransportURI", cancellationToken,
+            ("CurrentURI", streamUrl.AbsoluteUri),
+            ("CurrentURIMetaData", BuildLiveMetadata(title, streamUrl, contentType))).ConfigureAwait(false);
+        await gateway.CallAsync(coordinator, SonosServiceTypes.AVTransport, "Play", cancellationToken, ("Speed", "1")).ConfigureAwait(false);
+    }
+
+    internal static string BuildLiveMetadata(string title, Uri streamUrl, string contentType)
+    {
+        System.Xml.Linq.XNamespace didl = "urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/";
+        System.Xml.Linq.XNamespace dc = "http://purl.org/dc/elements/1.1/";
+        System.Xml.Linq.XNamespace upnp = "urn:schemas-upnp-org:metadata-1-0/upnp/";
+        var name = Branding.WithVia(string.IsNullOrWhiteSpace(title) ? "PC" : Branding.StripVia(title.Trim()));
+        var root = new System.Xml.Linq.XElement(
+            didl + "DIDL-Lite",
+            new System.Xml.Linq.XAttribute(System.Xml.Linq.XNamespace.Xmlns + "dc", dc.NamespaceName),
+            new System.Xml.Linq.XAttribute(System.Xml.Linq.XNamespace.Xmlns + "upnp", upnp.NamespaceName),
+            new System.Xml.Linq.XElement(
+                didl + "item",
+                new System.Xml.Linq.XAttribute("id", "R:0/0/0"),
+                new System.Xml.Linq.XAttribute("parentID", "R:0/0"),
+                new System.Xml.Linq.XAttribute("restricted", "true"),
+                new System.Xml.Linq.XElement(dc + "title", name.Length > 200 ? name[..200] : name),
+                new System.Xml.Linq.XElement(upnp + "class", "object.item.audioItem.audioBroadcast"),
+                new System.Xml.Linq.XElement(
+                    didl + "res",
+                    new System.Xml.Linq.XAttribute("protocolInfo", $"http-get:*:{contentType}:*"),
+                    streamUrl.AbsoluteUri)));
+        return root.ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
+    }
+
     internal const string RadioStreamPrefix = "x-rincon-mp3radio://";
 
     internal static string BuildRadioMetadata(string title, Uri? artworkUrl = null)

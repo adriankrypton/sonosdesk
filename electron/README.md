@@ -34,11 +34,17 @@ electron/
   the state; the connection reconnects with back-off. Volume, seek and tone sliders are debounced
   (180 ms) and keep the local value for 2.5 s, play/pause is optimistic, and "Buffering …" shows until
   the room reports playback (at most 20 s), like in the WPF app.
-- **Tray and shortcuts:** the page pushes a compact state to the main process, which builds the tray
+- **Tray, flyout and shortcuts:** the page pushes a compact state to the main process, which builds the tray
   menu (now playing, play/pause, next, previous, louder, quieter, mute, rooms, My stations, pause all,
   open, settings, quit). Tray items, global shortcuts (`settings.hotkeys`) and the keyboard media keys
   (`settings.windowsMediaControls`) are sent back to the page, which runs them on the selected room or
-  receiver.
+  receiver. A left click on the icon opens the flyout (`flyout.html`, `lib/flyout.js`, `flyout-preload.js`):
+  a frameless window under the menu bar icon (a non-activating panel with the popover material on macOS)
+  that shows the same state and sends its buttons back as commands; the menu is on right click / Control-click.
+- **PC audio:** the *PC audio* card streams an input of the computer to a room ([docs/pc-audio.md](../docs/pc-audio.md)).
+  On Windows the server records it (WASAPI). On macOS the window records it (`getUserMedia` + `renderer/js/pcm-worklet.js`)
+  after a `pcAudioCapture` event and sends it to `/api/pc-audio/push`; the main process allows audio input for
+  the main window only. `SONOSDESK_PCAUDIO_WINDOW=1` tries the macOS path on Windows.
 - **Settings:** the settings page edits the server's `settings.json` (`PUT /api/settings` with the full
   object). Theme, start at login (`startWithWindows`), start hidden, close to tray, hotkeys and the
   language are applied by the main process right after saving.
