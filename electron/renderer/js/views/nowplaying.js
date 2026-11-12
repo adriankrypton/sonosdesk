@@ -11,6 +11,8 @@ import {
   setSound, setSoundRoom, toggleCrossfade, toggleGroupMute, toggleMemberMute, togglePlay, toggleReceiverLink,
   toggleRoomMembership, toggleShuffle, toggleSoundExpanded,
 } from '../actions/sonos.js';
+import { loadPcAudio, setPcAudioDevice, setPcAudioFormat, startPcAudio, stopPcAudio } from '../actions/pcaudio.js';
+import { playStation, stationLogo } from '../actions/radio.js';
 import { art, cardHeader, checkbox, chip, expander, iconButton, playPauseButton, slider, spinner } from './common.js';
 import { icons } from './icons.js';
 
@@ -117,23 +119,86 @@ function heroView(group) {
   </section>`;
 }
 
+// "Meine Sender" next to the Sonos favorites: A–Z, minus stations that are already a Sonos favorite.
+function favoriteStations(favorites) {
+  if (!has('playStreamUrl')) {
+    return [];
+  }
+
+  const lang = document.documentElement.lang || undefined;
+  const taken = new Set(favorites.map((f) => (f.title ?? '').toLocaleLowerCase(lang)));
+  return state.stations
+    .filter((s) => !taken.has((s.name ?? '').toLocaleLowerCase(lang)))
+    .sort((a, b) => a.name.localeCompare(b.name, lang, { sensitivity: 'base' }));
+}
+
 function favoritesCard(group) {
-  if (!has('favorites')) {
+  const favorites = state.favorites;
+  const stations = favoriteStations(favorites.items);
+  if (!has('favorites') && stations.length === 0) {
     return nothing;
   }
 
-  const favorites = state.favorites;
   return html`<section class="card">
     ${cardHeader(t('np.favorites'), t('np.favorites_hint', group.name),
-      favorites.loading ? spinner('small') : iconButton({ icon: icons.refresh, label: t('np.reload_favorites'), onClick: loadFavorites }))}
-    ${favorites.loaded && favorites.items.length === 0 ? html`<p class="hint">${t('np.no_favorites')}</p>` : nothing}
+      !has('favorites') ? nothing
+        : favorites.loading ? spinner('small') : iconButton({ icon: icons.refresh, label: t('np.reload_favorites'), onClick: loadFavorites }))}
+    ${favorites.loaded && favorites.items.length === 0 && stations.length === 0 ? html`<p class="hint">${t('np.no_favorites')}</p>` : nothing}
     <div class="tiles">
       ${favorites.items.map((favorite) => html`<button type="button" class="tile" title=${favorite.description || favorite.title}
         aria-label=${favorite.title} @click=${() => playFavorite(favorite)}>
         ${art(favorite.artUrl, { size: 104, seed: favorite.title })}
         <span class="tile-label">${favorite.title}</span>
       </button>`)}
+      ${stations.map((station) => html`<button type="button" class="tile" title=${t('vm.my_stations')}
+        aria-label=${station.name} @click=${() => playStation(station)}>
+        ${art(stationLogo(station), { size: 104, className: 'contain', seed: station.name })}
+        <span class="tile-label">${station.name}</span>
+      </button>`)}
     </div>
+  </section>`;
+}
+
+// What this PC plays, a microphone, line-in or a virtual cable, played on this room (Windows).
+function pcAudioCard(group) {
+  const pc = state.pcAudio;
+  if (!pc.supported) {
+    return nothing;
+  }
+
+  const session = pc.session;
+  const active = Boolean(session?.isActive);
+  const idle = !active && !pc.busy;
+  const label = (device) => (device.kind === 'loopback' ? t('pcaudio.device_loopback', device.name) : t('pcaudio.device_capture', device.name));
+  const rate = session?.sampleRate ? (session.sampleRate / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 }) : '';
+  const details = active ? `${session.device?.name ?? ''} · ${rate} kHz ${session.format === 'flac' ? 'FLAC' : 'WAV'}` : '';
+  // On the Mac the window records an input; what the Mac plays needs a virtual device such as BlackHole.
+  const windowCapture = pc.capture === 'window';
+  return html`<section class="card">
+    ${cardHeader(t('pcaudio.title'), windowCapture ? t('pcaudio.hint_mac') : t('pcaudio.hint'))}
+    <div class="pc-audio-row">
+      <select class="select" aria-label=${t('pcaudio.input')} title=${t('pcaudio.input_tooltip')} ?disabled=${!idle || (windowCapture && pc.devices.length === 0)}
+        @change=${(e) => setPcAudioDevice(e.target.value)}>
+        ${windowCapture
+          ? (pc.devices.length === 0 ? html`<option value="">${t('pcaudio.no_inputs')}</option>` : nothing)
+          : html`<option value="" ?selected=${!pc.deviceId}>${t('pcaudio.default_output')}</option>`}
+        ${pc.devices.map((device) => html`<option value=${device.id} ?selected=${pc.deviceId === device.id}>${label(device)}</option>`)}
+      </select>
+      ${iconButton({ icon: icons.refresh, label: t('pcaudio.refresh'), disabled: !idle, onClick: () => loadPcAudio({ askPermission: true }) })}
+      <select class="select" aria-label=${t('pcaudio.format')} title=${t('pcaudio.format_tooltip')} ?disabled=${!idle}
+        @change=${(e) => setPcAudioFormat(e.target.value)}>
+        <option value="wav" ?selected=${pc.format !== 'flac'}>${t('pcaudio.format_wav')}</option>
+        <option value="flac" ?selected=${pc.format === 'flac'}>${t('pcaudio.format_flac')}</option>
+      </select>
+    </div>
+    <div class="button-row">
+      ${active
+        ? html`<button type="button" class="btn" ?disabled=${pc.busy} @click=${stopPcAudio}>${icons.pauseOutline}<span>${t('pcaudio.stop')}</span></button>`
+        : html`<button type="button" class="btn accent" ?disabled=${pc.busy || (windowCapture && !pc.deviceId)} @click=${startPcAudio}>${icons.play}<span>${t('pcaudio.play_in', group.name)}</span></button>`}
+      ${pc.busy ? spinner('small') : nothing}
+    </div>
+    ${active ? html`<p class="hint">${t(session.isConnected ? 'pcaudio.status_playing' : 'pcaudio.status_waiting', session.room ?? '', details)}</p>` : nothing}
+    ${session?.error ? html`<p class="error-text">${session.error}</p>` : nothing}
   </section>`;
 }
 
@@ -280,6 +345,7 @@ export function nowPlayingView() {
     <div class="page-inner">
       ${heroView(group)}
       ${favoritesCard(group)}
+      ${pcAudioCard(group)}
       ${roomVolumesCard(group)}
       ${queueCard(group)}
       ${soundCard(group)}

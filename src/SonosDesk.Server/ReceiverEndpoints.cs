@@ -17,6 +17,8 @@ public sealed record ToneRequest(int Bass, int Treble);
 
 public sealed record LinkRequest(string? Room);
 
+public sealed record ActiveReceiverRequest(string? Id);
+
 public sealed record FoundReceiverDto(string Host, string Name, string? Model);
 
 public sealed record ListeningModeDto(string Code, string Name);
@@ -33,6 +35,23 @@ public static class ReceiverEndpoints
     public static void MapReceiverEndpoints(this WebApplication app)
     {
         app.MapGet("/api/receivers", (ReceiverMonitor monitor) => monitor.Current);
+
+        // The receiver used last instead of a Sonos room (null: a Sonos room); the apps select it again on start.
+        app.MapPost("/api/active-receiver", async (ActiveReceiverRequest body, ISonosConfigurationService configuration, CancellationToken ct) =>
+        {
+            var id = string.IsNullOrWhiteSpace(body.Id) ? null : body.Id.Trim();
+            if (id is not null && configuration.Current.Receivers.All(r => r.Id != id))
+            {
+                return Results.NotFound();
+            }
+
+            if (configuration.Current.ActiveReceiverId != id)
+            {
+                await configuration.UpdateAsync(s => s with { ActiveReceiverId = id }, ct);
+            }
+
+            return Results.NoContent();
+        });
 
         app.MapGet("/api/receivers/search", async (IReceiverDiscovery discovery, ISonosConfigurationService configuration, CensusStore census, CancellationToken ct) =>
         {

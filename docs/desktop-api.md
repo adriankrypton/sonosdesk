@@ -98,6 +98,8 @@ process starts and stops. It reuses `SonosDesk.Core` and `SonosDesk.Infrastructu
 | `receiver` | `ReceiverDto` |
 | `settings` | `AppSettings` |
 | `notice` | `{ "severity": "info|success|warning|error", "message": "…" }` |
+| `pcAudio` | `PcAudioState` (see [PC audio](#pc-audio)) |
+| `pcAudioCapture` | `{ "action": "start|stop", "session", "deviceId", "sampleRate": 48000 }` – window capture only |
 
 While at least one client is connected, the server polls the active group every 2 s and receivers every 3 s.
 
@@ -123,6 +125,7 @@ Sonos groups and players
 | `/api/groups/create` | `{ "coordinatorId": "…", "memberIds": ["…"] }` |
 | `/api/party` | `{ "coordinatorId": "…"? }` → `{ "message" }` |
 | `/api/active-room` | `{ "room": "Medienzimmer" }` |
+| `/api/active-receiver` | `{ "id": "…" }` or `{ "id": null }` – the receiver used last instead of a Sonos room (`settings.activeReceiverId`), selected again on the next start |
 | `/api/discovery/rescan` | – → `DiscoveryDto` |
 | `/api/speakers` | `{ "address": "192.168.1.20" }` → `{ "found": true, "message" }` (adds a manual speaker address) |
 | `GET /api/favorites` | → `[{ "id", "title", "description", "artUrl" }]` |
@@ -179,3 +182,21 @@ Settings and app
 | `GET /api/art?u=<url>` | image bytes (only http(s) artwork the server allows) |
 | `GET /api/logo/{file}` | custom station logo |
 | `GET /api/players/{id}/info` | → `[{ "label", "value" }]` speaker info rows |
+
+## PC audio
+
+Plays an audio input of the computer on a Sonos room (design: [pc-audio.md](pc-audio.md)).
+
+| Endpoint | Body / result |
+| --- | --- |
+| `GET /api/pc-audio` | → `{ "supported", "capture": "system|window", "devices": [{ "id", "name", "kind": "loopback|capture", "isDefault" }], "state": PcAudioState }` |
+| `/api/pc-audio/start` | `{ "deviceId": "…" | null, "groupId": "…", "format": "wav|flac"? }` → `PcAudioState` (`deviceId` null: what the default playback device plays) |
+| `/api/pc-audio/stop` | – (pauses the room) |
+| `/api/pc-audio/inputs` | window capture: `{ "devices": [{ "id", "name" }] }` – the inputs the window found |
+| `GET /api/pc-audio/push?token=…&session=…` | window capture: WebSocket, binary messages of little-endian 16-bit stereo at 48 kHz |
+
+`PcAudioState`: `{ "isActive", "device": { "id", "name", "kind", "isDefault" } | null, "groupId", "room", "format", "sampleRate", "isConnected", "error" }`.
+`isConnected` is true while the speaker fetches the stream. `capture` is `system` on Windows (WASAPI in the server)
+and `window` on macOS, where the window records the input after a `pcAudioCapture` start event and sends it to
+`/api/pc-audio/push`.
+

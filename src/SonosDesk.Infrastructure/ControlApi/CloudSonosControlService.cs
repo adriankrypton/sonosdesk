@@ -223,6 +223,9 @@ internal sealed class CloudPlaybackService(SonosControlApiClient client) : ISono
     public Task PlayStreamAsync(string groupId, Uri streamUrl, string title, Uri? artworkUrl = null, CancellationToken cancellationToken = default) =>
         throw new SonosException(SonosErrorKind.NotSupported, L.T("infra.cloud.stream_unsupported"));
 
+    public Task PlayLiveAudioAsync(string groupId, Uri streamUrl, string contentType, string title, CancellationToken cancellationToken = default) =>
+        throw new SonosException(SonosErrorKind.NotSupported, L.T("infra.cloud.stream_unsupported"));
+
     internal static PlaybackState Map(PlaybackStatusDto status, MetadataStatusDto metadata)
     {
         var track = metadata.CurrentItem?.Track;

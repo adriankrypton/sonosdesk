@@ -19,14 +19,17 @@ function load(path) {
   return module;
 }
 
-const entry = load(join(root, 'js', 'app.js'));
-// link() also resolves every named import against the target module's exports.
-await entry.link((specifier, referencing) => {
-  if (!specifier.startsWith('.')) {
-    throw new Error(`${referencing.identifier}: bare import "${specifier}" cannot load in the renderer`);
-  }
+// The main window (index.html) and the menu bar flyout (flyout.html).
+for (const name of ['app.js', 'flyout.js']) {
+  const entry = load(join(root, 'js', name));
+  // link() also resolves every named import against the target module's exports.
+  await entry.link((specifier, referencing) => {
+    if (!specifier.startsWith('.')) {
+      throw new Error(`${referencing.identifier}: bare import "${specifier}" cannot load in the renderer`);
+    }
 
-  return load(resolve(dirname(referencing.identifier), specifier));
-});
+    return load(resolve(dirname(referencing.identifier), specifier));
+  });
+}
 
 console.log(`${cache.size} renderer modules linked`);

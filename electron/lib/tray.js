@@ -7,17 +7,21 @@ function truncate(text, max) {
 }
 
 // Menu bar (macOS) / notification area (Windows) icon. The renderer owns the playback state and
-// pushes a compact copy here; menu actions go back to the renderer as commands.
+// pushes a compact copy here; menu actions go back to the renderer as commands. A left click opens
+// the quick controls (onClick); the full menu is on right click (and Control-click on the Mac).
 class TrayController {
-  constructor({ icon, isMac, i18n, onCommand, onOpen, onQuit }) {
+  constructor({ icon, isMac, i18n, onCommand, onOpen, onQuit, onClick }) {
     this.icon = icon;
     this.isMac = isMac;
     this.i18n = i18n;
     this.onCommand = onCommand;
     this.onOpen = onOpen;
     this.onQuit = onQuit;
+    this.onClick = onClick ?? (() => onOpen());
     this.state = null;
     this.tray = null;
+    this.menu = null;
+    this.signature = null;
     this.menuOpen = false;
     this.pendingRebuild = false;
   }
@@ -30,11 +34,29 @@ class TrayController {
 
     this.tray = new Tray(image);
     this.tray.setToolTip('SonosDesk');
-    if (!this.isMac) {
-      this.tray.on('click', () => this.onOpen());
+    this.tray.on('click', (event, bounds) => {
+      if (this.isMac && event?.ctrlKey) {
+        this.popUpMenu();
+      } else {
+        this.onClick(bounds);
+      }
+    });
+    if (this.isMac) {
+      // With a context menu set, macOS opens it on every click, so the Mac pops it up on demand.
+      this.tray.on('right-click', () => this.popUpMenu());
     }
 
     this.rebuild();
+  }
+
+  bounds() {
+    return this.tray?.getBounds() ?? null;
+  }
+
+  popUpMenu() {
+    if (this.tray && this.menu) {
+      this.tray.popUpContextMenu(this.menu);
+    }
   }
 
   update(state) {
@@ -53,7 +75,16 @@ class TrayController {
       return;
     }
 
-    const menu = Menu.buildFromTemplate(this.template());
+    // The page pushes its state often (volume, artwork for the flyout); the menu only changes with
+    // its labels.
+    const template = this.template();
+    const signature = JSON.stringify([template, this.tooltip()]);
+    if (signature === this.signature) {
+      return;
+    }
+
+    this.signature = signature;
+    const menu = Menu.buildFromTemplate(template);
     menu.on('menu-will-show', () => {
       this.menuOpen = true;
     });
@@ -64,7 +95,11 @@ class TrayController {
         setTimeout(() => this.rebuild(), 0);
       }
     });
-    this.tray.setContextMenu(menu);
+    this.menu = menu;
+    if (!this.isMac) {
+      this.tray.setContextMenu(menu);
+    }
+
     this.tray.setToolTip(this.tooltip());
   }
 
@@ -144,6 +179,7 @@ class TrayController {
   destroy() {
     this.tray?.destroy();
     this.tray = null;
+    this.menu = null;
   }
 }
 

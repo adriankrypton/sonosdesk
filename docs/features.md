@@ -22,6 +22,7 @@ software 97.2) during development. Everything else is tested with simulated resp
 | Sonos favorites (list, play on room/group) | ✅ | list: yes | streams directly, playlists/albums via queue |
 | Internet radio directory ([Radio Browser](https://www.radio-browser.info)): popular, search, genre, country, "Meine Sender" | ✅ | yes | played as `x-rincon-mp3radio://…`; HLS stations are hidden |
 | Custom logos for saved stations (shown in lists, now playing, flyout) | ✅ | no | stored as 256 px PNG in `%LOCALAPPDATA%\SonosDesk\logos` |
+| PC audio on a room (what the PC plays, microphone, line-in, virtual cable) | 🧪 | no | WAV or FLAC live stream from SonosDesk; WASAPI on Windows, window recording on the Mac – see [pc-audio.md](pc-audio.md) |
 | Room list: click returns to the room's start page, group badge with member list | ✅ | single room only | |
 | Targets: whole group, single speaker of a group (detached on play), Ctrl multi-selection (grouped on play) | ✅ | no | |
 | Areas: named, colored room combinations, grouped with one click | ✅ | no | stored in settings (`roomPresets`) |

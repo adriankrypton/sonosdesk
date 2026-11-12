@@ -116,7 +116,8 @@ public sealed class ReceiverSyncService : IDisposable
 
     private async Task FollowPlaybackAsync(ReceiverConfig receiver, PlaybackState playback, GroupSnapshot snapshot, SyncState sync, CancellationToken cancellationToken)
     {
-        var stream = playback.IsPlaying ? playback.StreamUri : null;
+        // PC audio (a live stream only the Sonos may fetch) cannot be passed on like a radio station.
+        var stream = playback.IsPlaying && !PcAudioService.IsLiveStreamUrl(playback.StreamUri) ? playback.StreamUri : null;
         if (stream is not null)
         {
             if (sync.Stream == stream && sync.Active)
@@ -161,7 +162,7 @@ public sealed class ReceiverSyncService : IDisposable
 
         if (!sync.Active)
         {
-            if (playback.IsPlaying && playback.StreamUri is null)
+            if (playback.IsPlaying && stream is null)
             {
                 // Spotify, queue, TV …: only internet radio streams can be passed on.
                 Notify(receiver, sync, L.F("receiver.sync_source_unsupported", receiver.LinkedRoom ?? string.Empty));

@@ -50,7 +50,9 @@ SolidCompression=yes
 AppMutex=Local\SonosDesk.SingleInstance
 CloseApplications=yes
 RestartApplications=no
-ShowLanguageDialog=auto
+; Always ask for the language (preselected: the Windows language); the app starts in the same one.
+ShowLanguageDialog=yes
+LanguageDetectionMethod=uilanguage
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
@@ -98,11 +100,19 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "SonosDesk"; ValueData: """{app}\{#AppExe}"" --autostart"; Tasks: autostart
 ; Remove the autostart entry on uninstall, also when it was enabled later inside the app.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "SonosDesk"; Flags: uninsdeletevalue dontcreatekey
+; The language picked in Setup becomes the app language; the app reads and removes this value on its
+; next start (SetupLanguage.cs). Only on a fresh install, so an update keeps the language set in the app.
+Root: HKCU; Subkey: "Software\SonosDesk"; ValueType: string; ValueName: "SetupLanguage"; ValueData: "{language}"; Flags: uninsdeletekey; Check: not IsUpgrade
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
+function IsUpgrade: Boolean;
+begin
+  Result := RegKeyExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{584CAC11-2846-450D-9ED1-AA5C6B2830F6}_is1');
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   DataDir: String;

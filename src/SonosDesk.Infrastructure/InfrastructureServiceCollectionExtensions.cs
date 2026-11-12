@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using SonosDesk.Core.Interfaces;
 using SonosDesk.Core.Models;
 using SonosDesk.Core.Services;
+using SonosDesk.Infrastructure.Audio;
 using SonosDesk.Infrastructure.ControlApi;
 using SonosDesk.Infrastructure.Discovery;
 using SonosDesk.Infrastructure.Networking;
@@ -72,7 +73,9 @@ public static class InfrastructureServiceCollectionExtensions
 
         // Network AV receivers (Pioneer VSX) and the stream relay that feeds them
         services.AddSingleton<PioneerIpControl>();
-        services.AddSingleton<IStreamRelay, StreamRelayServer>();
+        services.AddSingleton<StreamRelayServer>();
+        services.AddSingleton<IStreamRelay>(sp => sp.GetRequiredService<StreamRelayServer>());
+        services.AddSingleton<ILiveStreamHost>(sp => sp.GetRequiredService<StreamRelayServer>());
         services.AddSingleton<IReceiverClient, PioneerReceiverClient>();
         services.AddSingleton<IReceiverDiscovery, PioneerReceiverDiscovery>();
         services.AddSingleton<ReceiverSyncService>();
@@ -84,6 +87,8 @@ public static class InfrastructureServiceCollectionExtensions
 
         // Core orchestration
         services.AddSingleton<ISonosStateService, SonosStateService>();
+        services.AddSingleton<IAudioCaptureProvider, WasapiCaptureProvider>();
+        services.AddSingleton<PcAudioService>();
         services.AddSingleton<IQuickActionExecutor, QuickActionExecutor>();
         services.AddSingleton<AutomationScheduler>();
         return services;

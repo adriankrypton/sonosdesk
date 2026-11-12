@@ -50,6 +50,12 @@ public partial class App : Application
             // afterwards the configured UI language is applied.
             SonosDesk.Core.Localization.L.SetLanguage(null);
             var settings = await configuration.LoadAsync();
+            // The language picked in the installer applies from the first start on.
+            if (SetupLanguage.Take() is { } setupLanguage && setupLanguage != settings.Language && L.Languages.Any(l => l.Code == setupLanguage))
+            {
+                settings = await configuration.UpdateAsync(s => s with { Language = setupLanguage });
+            }
+
             SonosDesk.Core.Localization.L.SetLanguage(settings.Language);
             new ThemeService().Apply(settings.Theme);
 
@@ -136,6 +142,7 @@ public partial class App : Application
         services.AddSingleton<IAppShell>(sp => sp.GetRequiredService<AppShell>());
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<RadioViewModel>();
+        services.AddSingleton<PcAudioViewModel>();
         services.AddSingleton<StationLogoService>();
         services.AddSingleton<UpdateService>();
         services.AddSingleton<MediaSessionController>();

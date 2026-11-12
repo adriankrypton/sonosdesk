@@ -3,6 +3,32 @@
 All notable changes to SonosDesk are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 The section of a version is used as the text of its GitHub release.
 
+## [Unreleased]
+
+### Added
+- **PC audio on Sonos:** the new *PC audio* card on the start page plays an audio input of the computer on the
+  selected room – what the PC plays (any playback device), a microphone, line-in or a virtual cable such as
+  VB-CABLE. WAV works on every Sonos, FLAC needs about half the data. Also in the tray menu. On the Mac the
+  window records the input (microphone, line-in, BlackHole); macOS asks once for the microphone permission.
+  Sonos plays it with a few seconds of delay. Details: [docs/pc-audio.md](docs/pc-audio.md).
+- **Flyout on the Mac:** a click on the menu bar icon opens quick controls like on Windows: now playing with
+  artwork, play/pause, next/previous, volume slider, room list, favorites and *My stations*. Right click or
+  Control-click opens the menu.
+- ***My stations* in the favorites:** the *Favorites* card on the start page also shows the saved radio
+  stations (A–Z, after the Sonos favorites, without the ones that already are a Sonos favorite). One tap plays
+  the station on the selected room. Windows and Mac.
+- **Language choice in the installer:** Windows Setup always asks for the language (preselected: the Windows
+  language) and SonosDesk starts in it after a fresh install. The Electron installer (NSIS) asks as well.
+
+### Fixed
+- **Receivers in the Windows flyout:** the room picker lists the receivers next to the Sonos rooms, and the
+  flyout shows the one used last – a receiver with its station, play/stop, volume and mute. Play/pause and
+  volume shortcuts in the flyout act on it, too.
+- The receiver used last is selected again after a restart (Windows and Mac); before, SonosDesk always
+  started on the Sonos room.
+- After *Search again* the selection no longer jumps to the first room while the room list is rebuilt; the
+  picked room stays selected (Mac) or comes back as soon as it is found again (Windows).
+
 ## [0.1.1] – 2026-10-20
 
 ### Added

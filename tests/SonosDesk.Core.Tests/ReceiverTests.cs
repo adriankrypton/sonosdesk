@@ -268,6 +268,8 @@ public class ReceiverSyncServiceTests
 
         public string? ActiveRoom => null;
 
+        public string? PreferredActiveRoom => null;
+
         public GroupSnapshot? ActiveGroup => null;
 
         public bool IsUiActive { get; set; }

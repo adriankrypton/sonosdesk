@@ -35,6 +35,9 @@ public sealed record AppSettings
 
     public string? ActiveRoom { get; init; }
 
+    /// <summary>The receiver that was used last (instead of a Sonos room); null when a Sonos room was.</summary>
+    public string? ActiveReceiverId { get; init; }
+
     public int VolumeStep { get; init; } = 5;
 
     public const int MaxVolumeFadeMilliseconds = 10_000;
@@ -71,6 +74,11 @@ public sealed record AppSettings
 
     // Network AV receivers (Pioneer VSX) controlled next to the Sonos rooms.
     public IReadOnlyList<ReceiverConfig> Receivers { get; init; } = [];
+
+    /// <summary>Audio input last streamed to Sonos (null: what the default playback device plays).</summary>
+    public string? PcAudioDeviceId { get; init; }
+
+    public PcAudioFormat PcAudioFormat { get; init; } = PcAudioFormat.Wav;
 
     public SonosBackendKind Backend { get; init; } = SonosBackendKind.LocalUpnp;
 

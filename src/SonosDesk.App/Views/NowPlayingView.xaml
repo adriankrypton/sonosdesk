@@ -211,7 +211,7 @@
                     <!-- Favorites: play on this room/group -->
                     <Border x:Name="FavoritesCard" Style="{StaticResource CardStyle}" Margin="0"
                             DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            Visibility="{Binding SupportsFavorites, Converter={StaticResource BoolToVisibility}}">
+                            Visibility="{Binding ShowFavoritesCard, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel>
                             <Grid Margin="0,0,0,8">
                                 <StackPanel>
@@ -223,14 +223,36 @@
                             </Grid>
                             <TextBlock Text="{l:T np.no_favorites}"
                                        Style="{StaticResource SettingHintStyle}"
-                                       Visibility="{Binding HasFavorites, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}" />
-                            <ItemsControl ItemsSource="{Binding Favorites}">
+                                       Visibility="{Binding HasAnyFavorites, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}" />
+                            <!-- Sonos favorites, then "Meine Sender"; each picks its template by type -->
+                            <ItemsControl ItemsSource="{Binding FavoriteTiles}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <WrapPanel />
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
+                                <ItemsControl.Resources>
+                                    <DataTemplate DataType="{x:Type vm:RadioStationViewModel}">
+                                        <Button Style="{StaticResource IconButtonStyle}" Width="112" Height="Auto" Margin="0,0,8,8" Padding="4" FontSize="12"
+                                                Command="{Binding DataContext.Radio.PlayCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" ToolTip="{l:T vm.my_stations}" AutomationProperties.Name="{Binding Name}">
+                                            <StackPanel Margin="4" Width="96">
+                                                <Border Width="96" Height="96" CornerRadius="6" Background="{DynamicResource SubtleFillColorSecondaryBrush}" ClipToBounds="True">
+                                                    <Grid>
+                                                        <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="28" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                                        <Border CornerRadius="6">
+                                                            <Border.Background>
+                                                                <ImageBrush ImageSource="{Binding Logo}" Stretch="Uniform" />
+                                                            </Border.Background>
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+                                                <TextBlock Text="{Binding Name}" Margin="0,6,0,0" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis"
+                                                           FontFamily="Segoe UI" TextAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
                                     <DataTemplate DataType="{x:Type vm:FavoriteViewModel}">
                                         <Button Style="{StaticResource IconButtonStyle}" Width="112" Height="Auto" Margin="0,0,8,8" Padding="4"
                                                 FontSize="12"
@@ -243,8 +265,72 @@
                                             </StackPanel>
                                         </Button>
                                     </DataTemplate>
-                                </ItemsControl.ItemTemplate>
+                                </ItemsControl.Resources>
                             </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="&#xE76F;" FontFamily="{StaticResource IconFont}" FontSize="14" Padding="6" Background="Transparent" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0" Cursor="SizeAll" Opacity="0.45" ToolTip="{l:T np.drag_card_tooltip}" PreviewMouseLeftButtonDown="OnGripMouseDown" AutomationProperties.Name="{l:T np.move_card}" />
+                </Grid>
+                <Grid Tag="pcaudio" Margin="0,0,0,16" Visibility="{Binding Visibility, ElementName=PcAudioCard}">
+                    <!-- PC audio: what this PC plays, a microphone, line-in or a virtual cable, played on this room -->
+                    <Border x:Name="PcAudioCard" Style="{StaticResource CardStyle}" Margin="0"
+                            DataContext="{Binding DataContext.PcAudio, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            Visibility="{Binding IsSupported, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock Text="{l:T pcaudio.title}" Style="{StaticResource SectionHeaderStyle}" Margin="0,0,0,2" />
+                            <TextBlock Text="{l:T pcaudio.hint}" Style="{StaticResource SettingHintStyle}" TextWrapping="Wrap" Margin="0,0,40,10" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox ItemsSource="{Binding Inputs}" SelectedItem="{Binding SelectedInput}" IsEnabled="{Binding IsIdle}"
+                                          AutomationProperties.Name="{l:T pcaudio.input}" ToolTip="{l:T pcaudio.input_tooltip}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:PcAudioInputItem}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" Opacity="0.75" />
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Margin="4,0,0,0" Content="&#xE72C;" IsEnabled="{Binding IsIdle}"
+                                        Command="{Binding RefreshInputsCommand}" ToolTip="{l:T pcaudio.refresh}" AutomationProperties.Name="{l:T pcaudio.refresh}" />
+                                <ComboBox Grid.Column="2" Margin="8,0,0,0" MinWidth="150" ItemsSource="{Binding Formats}" SelectedItem="{Binding SelectedFormat}"
+                                          DisplayMemberPath="Name" IsEnabled="{Binding IsIdle}"
+                                          AutomationProperties.Name="{l:T pcaudio.format}" ToolTip="{l:T pcaudio.format_tooltip}" />
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <Button Style="{DynamicResource AccentButtonStyle}" Padding="14,5" Command="{Binding StartCommand}"
+                                        Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}"
+                                        IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <TextBlock Text="{Binding PlayText}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Padding="14,5" Command="{Binding StopCommand}"
+                                        Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}"
+                                        IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE71A;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <TextBlock Text="{l:T pcaudio.stop}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <views:BusySpinner Width="16" Height="16" Thickness="2" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource AccentFillColorDefaultBrush}"
+                                                   Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+
+                            <TextBlock Text="{Binding StatusText}" Margin="0,10,0,0" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap"
+                                       Visibility="{Binding StatusText, Converter={StaticResource NullToVisibility}}" />
+                            <TextBlock Text="{Binding ErrorText}" Margin="0,10,0,0" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
+                                       Visibility="{Binding ErrorText, Converter={StaticResource NullToVisibility}}" />
                         </StackPanel>
                     </Border>
 

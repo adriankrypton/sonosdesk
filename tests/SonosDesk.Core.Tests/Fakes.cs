@@ -120,6 +120,9 @@ internal sealed class FakeControlService : ISonosControlService, ISonosTopologyS
     public Task PlayStreamAsync(string groupId, Uri streamUrl, string title, Uri? artworkUrl = null, CancellationToken cancellationToken = default) =>
         Record($"stream:{groupId}={title}@{streamUrl.Host}");
 
+    public Task PlayLiveAudioAsync(string groupId, Uri streamUrl, string contentType, string title, CancellationToken cancellationToken = default) =>
+        Record($"live:{groupId}={contentType}@{streamUrl.AbsolutePath}");
+
     public Task<VolumeState> GetPlayerVolumeAsync(string playerId, CancellationToken cancellationToken = default) =>
         Task.FromResult(new VolumeState(PlayerVolumes.GetValueOrDefault(playerId, 20), false));
 

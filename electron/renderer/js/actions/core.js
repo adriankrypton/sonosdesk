@@ -107,9 +107,14 @@ export async function refreshStations() {
   }
 }
 
-function setSelectedGroup(group) {
+function groupHasRoom(group, room) {
+  return group.coordinatorRoom === room || Boolean(group.members?.some((m) => m.room === room));
+}
+
+// wantedRoom: the room the user picked, kept while another group stands in for it.
+function setSelectedGroup(group, wantedRoom = group?.coordinatorRoom ?? null) {
   const changed = state.selection.kind !== 'group' || state.selection.id !== group?.id;
-  state.selection = group ? { kind: 'group', id: group.id, room: group.coordinatorRoom } : { kind: null, id: null, room: null };
+  state.selection = group ? { kind: 'group', id: group.id, room: wantedRoom } : { kind: null, id: null, room: wantedRoom };
   if (changed) {
     state.queue = { groupId: null, items: [], total: 0, loading: false, request: state.queue.request + 1 };
     resetSoundTarget();
@@ -125,21 +130,53 @@ function syncSelection(previousActiveRoom) {
     return;
   }
 
+  const wanted = selection.room;
   let group = selection.kind === 'group' ? groupById(selection.id) : null;
-  if (!group && selection.room) {
-    group = groupWithRoom(selection.room);
+  if (wanted && (!group || !groupHasRoom(group, wanted))) {
+    group = groupWithRoom(wanted) ?? group;
   }
 
+  // A rescan rebuilds the room list bit by bit. While the picked room is missing, the server reports
+  // the first room as active; that is a stand-in, not a change, so the picked room is kept and
+  // selected again as soon as it is back.
+  const wantedMissing = Boolean(wanted) && !groupWithRoom(wanted);
+
   // Follow the server's active room when something other than this window changed it.
-  const activeChanged = state.activeRoom !== previousActiveRoom && state.activeRoom !== state.lastActiveRoomSent;
+  const activeChanged = !wantedMissing && state.activeRoom !== previousActiveRoom && state.activeRoom !== state.lastActiveRoomSent;
   if (activeChanged || !group) {
     group = groupWithRoom(state.activeRoom) ?? group ?? state.groups[0] ?? null;
   }
 
-  setSelectedGroup(group);
+  setSelectedGroup(group, wantedMissing ? wanted : group?.coordinatorRoom ?? null);
   if (!group && state.page === 'receiver') {
     state.page = 'nowplaying';
   }
+}
+
+// The receiver used last (settings.activeReceiverId) is selected again on start; the Sonos room
+// comes from the server's active room.
+let lastTargetRestored = false;
+
+function restoreLastReceiver(settings) {
+  if (lastTargetRestored) {
+    return;
+  }
+
+  lastTargetRestored = true;
+  const id = settings?.activeReceiverId;
+  if (id && state.selection.kind === null && receiverById(id)) {
+    state.selection = { kind: 'receiver', id, room: null };
+    state.page = 'receiver';
+  }
+}
+
+function rememberReceiver(id) {
+  if (!state.settings || (state.settings.activeReceiverId ?? null) === id) {
+    return;
+  }
+
+  state.settings.activeReceiverId = id;
+  api.post('/api/active-receiver', { id }).catch(() => {});
 }
 
 export async function applySnapshot(snapshot) {
@@ -160,6 +197,7 @@ export async function applySnapshot(snapshot) {
     rememberReceiverStation(receiver);
   }
 
+  restoreLastReceiver(snapshot.settings);
   syncSelection(previousActiveRoom);
   if (snapshot.settings) {
     await applySettings(snapshot.settings);
@@ -202,6 +240,7 @@ export function selectGroup(id, { openPage = true } = {}) {
 
   state.lastActiveRoomSent = group.coordinatorRoom;
   api.post('/api/active-room', { room: group.coordinatorRoom }).catch(() => {});
+  rememberReceiver(null);
   invalidate();
 }
 
@@ -219,5 +258,6 @@ export function selectReceiver(id, { openPage = true } = {}) {
     showPage('receiver');
   }
 
+  rememberReceiver(id);
   invalidate();
 }

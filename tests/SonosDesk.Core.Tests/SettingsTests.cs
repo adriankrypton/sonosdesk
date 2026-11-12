@@ -211,4 +211,16 @@ public class RoomPresetSettingsTests
         Assert.Equal(SettingsNormalizer.MaxFolderLength, settings.RadioStations[1].Folder!.Length);
         Assert.Null(settings.RadioStations[2].Folder);
     }
+
+    [Fact]
+    public void Last_used_receiver_is_kept_only_while_it_exists()
+    {
+        var receiver = new ReceiverConfig { Id = "r1", Name = "Pioneer", Host = "192.168.1.60" };
+
+        var kept = SettingsNormalizer.Normalize(new AppSettings { Receivers = [receiver], ActiveReceiverId = "r1" });
+        var removed = SettingsNormalizer.Normalize(new AppSettings { Receivers = [], ActiveReceiverId = "r1" });
+
+        Assert.Equal("r1", kept.ActiveReceiverId);
+        Assert.Null(removed.ActiveReceiverId);
+    }
 }

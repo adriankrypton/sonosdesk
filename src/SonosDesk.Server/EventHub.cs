@@ -125,6 +125,7 @@ public sealed class SonosHost(
     AutomationScheduler automations,
     ReceiverSyncService receiverSync,
     ReceiverMonitor receivers,
+    PcAudioService pcAudio,
     IReceiverDiscovery rendererSearch,
     CensusStore census,
     ArtResolver art,
@@ -141,6 +142,7 @@ public sealed class SonosHost(
         receiverSync.NoticeChanged += OnReceiverNotice;
         hub.ClientsChanged += OnClientsChanged;
         receivers.Changed += OnReceiverChanged;
+        pcAudio.StateChanged += OnPcAudioChanged;
 
         await discovery.StartAsync(cancellationToken).ConfigureAwait(false);
         await state.StartAsync(cancellationToken).ConfigureAwait(false);
@@ -159,6 +161,8 @@ public sealed class SonosHost(
         receiverSync.NoticeChanged -= OnReceiverNotice;
         hub.ClientsChanged -= OnClientsChanged;
         receivers.Changed -= OnReceiverChanged;
+        pcAudio.StateChanged -= OnPcAudioChanged;
+        await pcAudio.StopAsync(CancellationToken.None).ConfigureAwait(false);
         receivers.Stop();
         receiverSync.Dispose();
         await automations.DisposeAsync().ConfigureAwait(false);
@@ -205,6 +209,8 @@ public sealed class SonosHost(
     }
 
     private void OnReceiverChanged(object? sender, ReceiverDto receiver) => hub.Publish("receiver", receiver);
+
+    private void OnPcAudioChanged(object? sender, PcAudioState state) => hub.Publish("pcAudio", state);
 
     // With a window open, the visible room is polled every 2 s; otherwise less often.
     private void OnClientsChanged(object? sender, EventArgs e) => state.IsUiActive = hub.ClientCount > 0;

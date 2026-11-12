@@ -40,3 +40,20 @@ test('main-process i18n formatting', () => {
   assert.equal(resolveLanguage(null, 'pl-PL'), 'pl');
   assert.equal(resolveLanguage('xx', 'de'), 'en');
 });
+
+test('the flyout opens next to the menu bar or notification area icon', () => {
+  // Outside Electron, require('electron') is only a path; flyoutBounds does not need it.
+  const { flyoutBounds } = require('../lib/flyout');
+
+  // macOS menu bar: under the icon, centered, kept on screen.
+  const macArea = { x: 0, y: 25, width: 1440, height: 875 };
+  assert.deepEqual(flyoutBounds({ x: 1100, y: 0, width: 24, height: 24 }, macArea, 500), { x: 942, y: 31, width: 340, height: 500 });
+  assert.deepEqual(flyoutBounds({ x: 1420, y: 0, width: 24, height: 24 }, macArea, 500), { x: 1094, y: 31, width: 340, height: 500 });
+
+  // Windows taskbar at the bottom: above the icon.
+  const winArea = { x: 0, y: 0, width: 1920, height: 1032 };
+  assert.deepEqual(flyoutBounds({ x: 1700, y: 1040, width: 24, height: 40 }, winArea, 400), { x: 1542, y: 626, width: 340, height: 400 });
+
+  // Taller than the screen: capped to the work area.
+  assert.equal(flyoutBounds({ x: 1100, y: 0, width: 24, height: 24 }, macArea, 5000).height, 863);
+});

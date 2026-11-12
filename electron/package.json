@@ -39,6 +39,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "flyout-preload.js",
       "lib/**/*",
       "renderer/**/*",
       "assets/**/*",
@@ -80,7 +81,8 @@
       ],
       "extendInfo": {
         "NSLocalNetworkUsageDescription": "SonosDesk finds and controls Sonos speakers and AV receivers in your local network.",
-        "LSApplicationCategoryType": "public.app-category.music"
+        "LSApplicationCategoryType": "public.app-category.music",
+        "NSMicrophoneUsageDescription": "SonosDesk plays an audio input of this Mac (a microphone, line-in or a virtual audio device such as BlackHole) on your Sonos speakers."
       }
     },
     "dmg": {
@@ -101,6 +103,18 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
+      "multiLanguageInstaller": true,
+      "displayLanguageSelector": true,
+      "installerLanguages": [
+        "en_US",
+        "de_DE",
+        "fr_FR",
+        "es_ES",
+        "it_IT",
+        "nl_NL",
+        "pl_PL",
+        "ru_RU"
+      ],
       "shortcutName": "SonosDesk"
     }
   }

@@ -45,6 +45,15 @@ builder.Services.AddSingleton<SnapshotBuilder>();
 builder.Services.AddSingleton<Sonos>();
 builder.Services.AddSingleton<Receivers>();
 builder.Services.AddSingleton<SonosHost>();
+
+// PC audio: WASAPI on Windows; elsewhere the Electron window records the input and sends it here.
+// SONOSDESK_PCAUDIO_WINDOW=1 uses the window on Windows too (to try the macOS path).
+if (!OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("SONOSDESK_PCAUDIO_WINDOW") == "1")
+{
+    builder.Services.AddSingleton<RendererCaptureProvider>();
+    builder.Services.AddSingleton<IAudioCaptureProvider>(sp => sp.GetRequiredService<RendererCaptureProvider>());
+}
+
 builder.Services.AddHostedService(sp => sp.GetRequiredService<SonosHost>());
 builder.Services.ConfigureHttpJsonOptions(options => Json.Configure(options.SerializerOptions));
 
@@ -54,6 +63,7 @@ app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSecond
 app.MapSonosEndpoints();
 app.MapRadioEndpoints();
 app.MapReceiverEndpoints();
+app.MapPcAudioEndpoints();
 app.MapAppEndpoints();
 
 await app.Services.GetRequiredService<ControlApiAuthorizationService>().InitializeAsync();
