@@ -49,6 +49,10 @@ controlled like a Sonos room, too.
 
 ## Release notes
 
+### 0.2.1 – 29 November 2026
+
+- Windows: the menus of the station tiles in *Favorites* and of the sleep timer show text again instead of boxes
+
 ### 0.2.0 – 29 November 2026
 
 - **Covers for radio songs**: when a station sends artist and title, the song's cover replaces the station logo
