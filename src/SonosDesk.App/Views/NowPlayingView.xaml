@@ -167,7 +167,9 @@
                                                    Visibility="{Binding SleepTimerShortText, Converter={StaticResource NullToVisibility}}" />
                                     </StackPanel>
                                     <Button.ContextMenu>
-                                        <ContextMenu>
+                                        <!-- Icon button: without these the menu text would use the icon font -->
+                                        <ContextMenu FontFamily="{x:Static SystemFonts.MessageFontFamily}"
+                                                     FontSize="{x:Static SystemFonts.MessageFontSize}">
                                             <MenuItem Header="{Binding SleepTimerText}" IsEnabled="False" />
                                             <Separator />
                                             <MenuItem Header="15" HeaderStringFormat="{l:T np.sleep_minutes}" Command="{Binding SetSleepTimerCommand}" CommandParameter="15" />
@@ -239,7 +241,10 @@
                                                 Tag="{Binding DataContext.Radio, RelativeSource={RelativeSource AncestorType=UserControl}}">
                                             <!-- Right click: own logo from a file or an internet address, or back to the found one -->
                                             <Button.ContextMenu>
-                                                <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+                                                <!-- The tile is an icon button: without these the menu text would use the icon font -->
+                                                <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}"
+                                                             FontFamily="{x:Static SystemFonts.MessageFontFamily}"
+                                                             FontSize="{x:Static SystemFonts.MessageFontSize}">
                                                     <MenuItem Header="{l:T radio.menu.play}" Command="{Binding PlayCommand}"
                                                               CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                                     <Separator />
