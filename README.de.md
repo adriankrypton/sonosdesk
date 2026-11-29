@@ -49,6 +49,15 @@ lassen sich wie ein Sonos-Raum steuern.
 
 ## Versionshinweise
 
+### 0.2.0 – 29. November 2026
+
+- **Cover bei Radio-Songs**: Sendet ein Sender Interpret und Titel, ersetzt das Cover des Songs das Senderlogo
+- **Senderlogo von einer Internetadresse** und eigene Logos direkt an den Kacheln der Karte *Favoriten* (Rechtsklick)
+- **PC-Audio auf Sonos**: Was der PC abspielt, ein Mikrofon, Line-In oder ein virtuelles Kabel auf einem Raum abspielen
+- **Meine Sender in der Favoriten-Karte**, nach den Sonos-Favoriten
+- **Mac**: Schnellsteuerung über das Menüleisten-Symbol, wie das Flyout unter Windows
+- Installer fragt nach der Sprache; Receiver im Windows-Flyout; der zuletzt genutzte Receiver ist nach einem Neustart wieder ausgewählt
+
 ### 0.1.1 – 20. Oktober 2026
 
 - **SonosDesk für den Mac** (Apple Silicon und Intel, ab macOS 12) mit Symbol in der Menüleiste

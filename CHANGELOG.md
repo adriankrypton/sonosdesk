@@ -5,6 +5,8 @@ The section of a version is used as the text of its GitHub release.
 
 ## [Unreleased]
 
+## [0.2.0] – 2026-11-29
+
 ### Added
 - **PC audio on Sonos:** the new *PC audio* card on the start page plays an audio input of the computer on the
   selected room – what the PC plays (any playback device), a microphone, line-in or a virtual cable such as
@@ -19,7 +21,7 @@ The section of a version is used as the text of its GitHub release.
   the station on the selected room. Windows and Mac.
 - **Covers for radio songs:** when a station sends artist and title, SonosDesk shows the cover of the song
   instead of the station logo (looked up with Apple's iTunes search; only artist and title are sent). Without a
-  safe match the station logo stays. Can be turned off in *Settings → Network*. Windows and Mac.
+  safe match the station logo stays. Can be turned off in *Settings → Network & discovery*. Windows and Mac.
 - **Station logo from a web address:** right click a station – in *Radio* or on its tile in the *Favorites*
   card – and choose *Logo from web address …*; the picture is downloaded once and kept locally. Picking a
   file works from the favorites tile now, too. Windows and Mac.
@@ -34,6 +36,8 @@ The section of a version is used as the text of its GitHub release.
   started on the Sonos room.
 - After *Search again* the selection no longer jumps to the first room while the room list is rebuilt; the
   picked room stays selected (Mac) or comes back as soon as it is found again (Windows).
+- **Favorite tiles in line (Windows):** a tile with a two-line name no longer pushes the other tiles of its row
+  half a line down.
 
 ## [0.1.1] – 2026-10-20
 
