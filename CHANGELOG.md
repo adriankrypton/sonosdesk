@@ -5,6 +5,13 @@ The section of a version is used as the text of its GitHub release.
 
 ## [Unreleased]
 
+## [0.2.1] – 2026-11-29
+
+### Fixed
+- **Readable menus on Windows:** the right-click menu of the station tiles in the *Favorites* card and the
+  sleep timer menu showed boxes instead of text. They took over the icon font of their button; both now use the
+  system font.
+
 ## [0.2.0] – 2026-11-29
 
 ### Added

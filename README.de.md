@@ -49,6 +49,10 @@ lassen sich wie ein Sonos-Raum steuern.
 
 ## Versionshinweise
 
+### 0.2.1 – 29. November 2026
+
+- Windows: Die Menüs der Sender-Kacheln in *Favoriten* und des Schlaf-Timers zeigen wieder Text statt Kästchen
+
 ### 0.2.0 – 29. November 2026
 
 - **Cover bei Radio-Songs**: Sendet ein Sender Interpret und Titel, ersetzt das Cover des Songs das Senderlogo
