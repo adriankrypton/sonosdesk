@@ -233,9 +233,33 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.Resources>
                                     <DataTemplate DataType="{x:Type vm:RadioStationViewModel}">
-                                        <Button Style="{StaticResource IconButtonStyle}" Width="112" Height="Auto" Margin="0,0,8,8" Padding="4" FontSize="12"
+                                        <Button Style="{StaticResource IconButtonStyle}" Width="112" Height="Auto" Margin="0,0,8,8" Padding="4" VerticalAlignment="Top" VerticalContentAlignment="Top" FontSize="12"
                                                 Command="{Binding DataContext.Radio.PlayCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding}" ToolTip="{l:T vm.my_stations}" AutomationProperties.Name="{Binding Name}">
+                                                CommandParameter="{Binding}" ToolTip="{l:T vm.my_stations}" AutomationProperties.Name="{Binding Name}"
+                                                Tag="{Binding DataContext.Radio, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                            <!-- Right click: own logo from a file or an internet address, or back to the found one -->
+                                            <Button.ContextMenu>
+                                                <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+                                                    <MenuItem Header="{l:T radio.menu.play}" Command="{Binding PlayCommand}"
+                                                              CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                                    <Separator />
+                                                    <MenuItem Header="{l:T radio.menu.choose_logo}" Command="{Binding ChangeLogoCommand}"
+                                                              CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                                                        <MenuItem.Icon>
+                                                            <TextBlock Text="&#xEB9F;" FontFamily="{StaticResource IconFont}" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                    <MenuItem Header="{l:T radio.menu.logo_from_url}" Command="{Binding ChangeLogoFromUrlCommand}"
+                                                              CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                                                        <MenuItem.Icon>
+                                                            <TextBlock Text="&#xE71B;" FontFamily="{StaticResource IconFont}" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                    <MenuItem Header="{l:T radio.menu.reset_logo}" Command="{Binding ResetLogoCommand}"
+                                                              CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                              IsEnabled="{Binding PlacementTarget.DataContext.HasCustomLogo, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                                </ContextMenu>
+                                            </Button.ContextMenu>
                                             <StackPanel Margin="4" Width="96">
                                                 <Border Width="96" Height="96" CornerRadius="6" Background="{DynamicResource SubtleFillColorSecondaryBrush}" ClipToBounds="True">
                                                     <Grid>
@@ -254,7 +278,7 @@
                                         </Button>
                                     </DataTemplate>
                                     <DataTemplate DataType="{x:Type vm:FavoriteViewModel}">
-                                        <Button Style="{StaticResource IconButtonStyle}" Width="112" Height="Auto" Margin="0,0,8,8" Padding="4"
+                                        <Button Style="{StaticResource IconButtonStyle}" Width="112" Height="Auto" Margin="0,0,8,8" Padding="4" VerticalAlignment="Top" VerticalContentAlignment="Top"
                                                 FontSize="12"
                                                 Command="{Binding DataContext.PlayFavoriteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}" ToolTip="{Binding Description}" AutomationProperties.Name="{Binding Title}">

@@ -17,6 +17,12 @@ The section of a version is used as the text of its GitHub release.
 - ***My stations* in the favorites:** the *Favorites* card on the start page also shows the saved radio
   stations (A–Z, after the Sonos favorites, without the ones that already are a Sonos favorite). One tap plays
   the station on the selected room. Windows and Mac.
+- **Covers for radio songs:** when a station sends artist and title, SonosDesk shows the cover of the song
+  instead of the station logo (looked up with Apple's iTunes search; only artist and title are sent). Without a
+  safe match the station logo stays. Can be turned off in *Settings → Network*. Windows and Mac.
+- **Station logo from a web address:** right click a station – in *Radio* or on its tile in the *Favorites*
+  card – and choose *Logo from web address …*; the picture is downloaded once and kept locally. Picking a
+  file works from the favorites tile now, too. Windows and Mac.
 - **Language choice in the installer:** Windows Setup always asks for the language (preselected: the Windows
   language) and SonosDesk starts in it after a fresh install. The Electron installer (NSIS) asks as well.
 

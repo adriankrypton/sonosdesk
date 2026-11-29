@@ -129,6 +129,7 @@ public sealed class SonosHost(
     IReceiverDiscovery rendererSearch,
     CensusStore census,
     ArtResolver art,
+    TrackCoverService covers,
     EventHub hub,
     IServiceProvider services,
     ILogger<SonosHost> logger) : IHostedService
@@ -143,6 +144,7 @@ public sealed class SonosHost(
         hub.ClientsChanged += OnClientsChanged;
         receivers.Changed += OnReceiverChanged;
         pcAudio.StateChanged += OnPcAudioChanged;
+        covers.CoverFound += OnCoverFound;
 
         await discovery.StartAsync(cancellationToken).ConfigureAwait(false);
         await state.StartAsync(cancellationToken).ConfigureAwait(false);
@@ -162,6 +164,7 @@ public sealed class SonosHost(
         hub.ClientsChanged -= OnClientsChanged;
         receivers.Changed -= OnReceiverChanged;
         pcAudio.StateChanged -= OnPcAudioChanged;
+        covers.CoverFound -= OnCoverFound;
         await pcAudio.StopAsync(CancellationToken.None).ConfigureAwait(false);
         receivers.Stop();
         receiverSync.Dispose();
@@ -187,6 +190,15 @@ public sealed class SonosHost(
     }
 
     private void OnGroupUpdated(object? sender, GroupSnapshot snapshot) => hub.Publish("group", Mapping.Group(snapshot, art));
+
+    // A radio cover arrived after the last group update: send the groups again so it shows at once.
+    private void OnCoverFound(object? sender, EventArgs e)
+    {
+        foreach (var snapshot in state.Groups)
+        {
+            hub.Publish("group", Mapping.Group(snapshot, art));
+        }
+    }
 
     private void OnTopologyChanged(object? sender, EventArgs e) => hub.Publish("snapshot", Snapshot());
 

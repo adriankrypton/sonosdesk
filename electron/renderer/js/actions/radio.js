@@ -260,6 +260,38 @@ export function pickLogo(station) {
   input.click();
 }
 
+// Own logo from a web address: fetched once through the app's image proxy, scaled and kept locally.
+export async function logoFromUrl(station) {
+  const value = await promptDialog({ title: t('radio.logo_url_title'), hint: t('radio.logo_url_hint', station.name), value: '' });
+  const url = value?.trim();
+  if (!url) {
+    return;
+  }
+
+  if (!/^https?:\/\/\S+$/i.test(url)) {
+    notify(t('app.logo_invalid_url'), 'warning');
+    return;
+  }
+
+  let blob;
+  try {
+    const response = await fetch(`/api/art?u=${enc(url)}`);
+    if (!response.ok) {
+      notify(t('app.logo_download_failed'), 'warning');
+      return;
+    }
+
+    blob = await toPng(await response.blob());
+  } catch {
+    notify(t('app.logo_download_failed'), 'warning');
+    return;
+  }
+
+  if (await attempt(() => api.putBinary(`/api/stations/${enc(station.id)}/logo`, blob, 'image/png'), t('radio.logo_saved', station.name))) {
+    refreshStations();
+  }
+}
+
 export async function resetLogo(station) {
   if (await attempt(() => api.del(`/api/stations/${enc(station.id)}/logo`), t('radio.logo_reset', station.name))) {
     refreshStations();

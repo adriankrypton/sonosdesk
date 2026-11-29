@@ -66,6 +66,9 @@ public sealed record AppSettings
 
     public bool ReadStreamMetadata { get; init; } = true;
 
+    // For radio, look up the cover of the current song on the internet (artist and title only).
+    public bool LookUpTrackCovers { get; init; } = true;
+
     public bool CheckForUpdates { get; init; } = true;
 
     public string? SkippedUpdateVersion { get; init; }

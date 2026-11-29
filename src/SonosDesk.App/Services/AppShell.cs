@@ -160,6 +160,13 @@ public sealed class AppShell(IServiceProvider services, ISonosConfigurationServi
         return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
     }
 
+    public string? PromptText(string title, string hint, string? initial = null)
+    {
+        var owner = _mainWindow is { IsVisible: true } ? _mainWindow : null;
+        var dialog = new Views.TextPromptDialog(title, hint, [], initial) { Owner = owner };
+        return dialog.ShowDialog() == true && dialog.Value.Trim() is { Length: > 0 } value ? value : null;
+    }
+
     public async Task ExitAsync()
     {
         if (_exiting)

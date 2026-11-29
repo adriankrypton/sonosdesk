@@ -23,6 +23,9 @@ public sealed partial class GroupViewModel : ViewModelBase
     private readonly IRadioLogoResolver? _logoResolver;
     private string? _logoLookupStation;
     private Uri? _foundStationLogo;
+    private readonly TrackCoverService? _covers;
+    private StreamTitle? _coverSong;
+    private Uri? _foundCover;
     private static readonly Uri CustomLogoMarker = new("sonosdesk:custom-station-logo");
     private Uri? _artUri;
     private bool _updating;
@@ -36,9 +39,11 @@ public sealed partial class GroupViewModel : ViewModelBase
         UserNotifier notifier,
         ILogger logger,
         StationLogoService? logos = null,
-        IRadioLogoResolver? logoResolver = null)
+        IRadioLogoResolver? logoResolver = null,
+        TrackCoverService? covers = null)
         : base(notifier, logger)
     {
+        _covers = covers;
         _logos = logos;
         _logoResolver = logoResolver;
         _control = control;
@@ -305,16 +310,7 @@ public sealed partial class GroupViewModel : ViewModelBase
                 CanChangePlayMode = playback.Actions.CanChangePlayMode && _control.Supports(SonosCapabilities.SetPlayMode);
                 Shuffle = playback.PlayMode?.Shuffle ?? false;
                 Repeat = playback.PlayMode?.Repeat ?? RepeatMode.Off;
-                if (_logos?.FindFor(playback) is { } customLogo)
-                {
-                    // A saved station with a user-chosen logo replaces the stream's artwork.
-                    _artUri = CustomLogoMarker;
-                    AlbumArt = customLogo;
-                }
-                else
-                {
-                    LoadArtIfChanged(playback.Track.AlbumArtUri ?? StationLogoFallback(playback));
-                }
+                ApplyArt(playback);
             }
 
             if (snapshot.EffectiveVolume is { } volume)
@@ -380,6 +376,65 @@ public sealed partial class GroupViewModel : ViewModelBase
 
         OnPropertyChanged(nameof(Subtitle));
         OnPropertyChanged(nameof(SleepTimerText));
+    }
+
+    // Cover of the radio song first, then a user-chosen station logo, the stream's artwork, a looked-up logo.
+    private void ApplyArt(PlaybackState playback)
+    {
+        if (TrackCoverFor(playback) is { } cover)
+        {
+            LoadArtIfChanged(cover);
+        }
+        else if (_logos?.FindFor(playback) is { } customLogo)
+        {
+            _artUri = CustomLogoMarker;
+            AlbumArt = customLogo;
+        }
+        else
+        {
+            LoadArtIfChanged(playback.Track.AlbumArtUri ?? StationLogoFallback(playback));
+        }
+    }
+
+    private Uri? TrackCoverFor(PlaybackState playback)
+    {
+        var song = _covers is { IsEnabled: true } ? TrackCoverService.SongOf(playback) : null;
+        if (song != _coverSong)
+        {
+            _coverSong = song;
+            _foundCover = null;
+            if (song is not null)
+            {
+                _ = LookUpCoverAsync(song);
+            }
+        }
+
+        return _foundCover;
+    }
+
+    private async Task LookUpCoverAsync(StreamTitle song)
+    {
+        try
+        {
+            var cover = await _covers!.FindAsync(song).ConfigureAwait(false);
+            if (cover is null)
+            {
+                return;
+            }
+
+            _dispatcher.Post(() =>
+            {
+                if (song == _coverSong && _lastPlayback is { } playback)
+                {
+                    _foundCover = cover;
+                    ApplyArt(playback);
+                }
+            });
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogDebug("Cover lookup failed: {Message}", ex.Message);
+        }
     }
 
     private Uri? StationLogoFallback(PlaybackState playback)
@@ -573,10 +628,20 @@ public sealed partial class GroupViewModel : ViewModelBase
         var image = bytes is null ? null : await Task.Run(() => DecodeImage(bytes)).ConfigureAwait(false);
         _dispatcher.Post(() =>
         {
-            if (_artUri == uri)
+            if (_artUri != uri)
             {
-                AlbumArt = image;
+                return;
             }
+
+            if (image is null && uri == _foundCover && _lastPlayback is { } playback)
+            {
+                // The cover picture did not load: keep the song, show the station logo instead.
+                _foundCover = null;
+                ApplyArt(playback);
+                return;
+            }
+
+            AlbumArt = image;
         });
     }
 

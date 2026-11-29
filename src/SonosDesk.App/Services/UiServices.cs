@@ -42,6 +42,9 @@ public interface IAppShell
 
     string? PickImageFile();
 
+    // One line of text from the user (title, hint, prefilled value); null when cancelled or empty.
+    string? PromptText(string title, string hint, string? initial = null);
+
     bool Confirm(string message);
 
     // Shows the speaker details; loadAsync fills slow values (host name) while the dialog is open.

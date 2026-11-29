@@ -1,0 +1,9 @@
+{
+  "settings.network.track_covers": "Bij radio de hoes van het huidige nummer opzoeken",
+  "settings.network.track_covers_hint": "SonosDesk vraagt de hoes op bij de iTunes-zoekfunctie van Apple (alleen artiest en titel worden verstuurd). Zonder resultaat blijft het zenderlogo staan.",
+  "radio.menu.logo_from_url": "Logo van internetadres …",
+  "radio.logo_url_title": "Logo van internetadres",
+  "radio.logo_url_hint": "Adres van een afbeelding voor “{0}” (PNG, JPG, GIF of WebP). SonosDesk downloadt die eenmalig en bewaart hem lokaal.",
+  "app.logo_invalid_url": "Voer een internetadres in dat begint met http:// of https://.",
+  "app.logo_download_failed": "Op dit adres is geen afbeelding gevonden."
+}

@@ -139,7 +139,7 @@ public sealed class CensusStore
 }
 
 // URLs for covers and station logos, served through /api/art and /api/logo.
-public sealed class ArtResolver(ISonosConfigurationService configuration, IRadioLogoResolver logoResolver, ILogger<ArtResolver> logger)
+public sealed class ArtResolver(ISonosConfigurationService configuration, IRadioLogoResolver logoResolver, TrackCoverService covers, ILogger<ArtResolver> logger)
 {
     private readonly ConcurrentDictionary<string, Uri?> _stationLogos = new(StringComparer.OrdinalIgnoreCase);
 
@@ -149,6 +149,12 @@ public sealed class ArtResolver(ISonosConfigurationService configuration, IRadio
 
     public string? ForPlayback(PlaybackState playback)
     {
+        // Cover of the radio song (once looked up; the first snapshot starts the lookup).
+        if (covers.Peek(playback) is { } cover)
+        {
+            return Art(cover);
+        }
+
         if (RadioStationMatcher.Find(configuration.Current.RadioStations, playback) is { } saved)
         {
             if (saved.LogoFile is { } file)

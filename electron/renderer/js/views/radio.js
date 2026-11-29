@@ -6,7 +6,7 @@ import { state, invalidate } from '../state.js';
 import { contextMenuHandler, openDialog } from '../ui.js';
 import { showPage } from '../actions/core.js';
 import {
-  GENRES, canPlayStreams, countryName, deleteStation, isSaved, loadPopular, pickLogo, playStation, radioCountry,
+  GENRES, canPlayStreams, countryName, deleteStation, isSaved, loadPopular, logoFromUrl, pickLogo, playStation, radioCountry,
   radioTargetName, renameStation, resetLogo, search, searchGenre, setCountry, stationLogo, toggleSaved,
 } from '../actions/radio.js';
 import { art, iconButton } from './common.js';
@@ -27,13 +27,14 @@ function countries() {
   return countryCache.list;
 }
 
-function stationMenu(station) {
+export function stationMenu(station) {
   const saved = isSaved(station);
   return [
     { label: t('radio.menu.play'), icon: icons.play, disabled: !canPlayStreams(), action: () => playStation(station) },
     'separator',
     ...(saved ? [
       { label: t('radio.menu.choose_logo'), icon: icons.image, action: () => pickLogo(station) },
+      { label: t('radio.menu.logo_from_url'), icon: icons.link, action: () => logoFromUrl(station) },
       { label: t('radio.menu.reset_logo'), disabled: !station.logoUrl, action: () => resetLogo(station) },
       { label: t('radio.menu.rename'), icon: icons.edit, action: () => renameStation(station) },
       'separator',

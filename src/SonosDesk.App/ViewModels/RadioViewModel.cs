@@ -274,17 +274,24 @@ public sealed partial class RadioViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private async Task ChangeLogoAsync(RadioStationViewModel? station)
-    {
-        if (station is null || _shell.PickImageFile() is not { } path)
-        {
-            return;
-        }
+    private Task ChangeLogoAsync(RadioStationViewModel? station) =>
+        station is null || _shell.PickImageFile() is not { } path
+            ? Task.CompletedTask
+            : SetLogoAsync(station, ct => _logos.ImportAsync(path, ct));
 
+    // Own logo from an internet address; the picture is downloaded once and kept locally.
+    [RelayCommand]
+    private Task ChangeLogoFromUrlAsync(RadioStationViewModel? station) =>
+        station is null || _shell.PromptText(L.T("radio.logo_url_title"), L.F("radio.logo_url_hint", station.Name)) is not { } url
+            ? Task.CompletedTask
+            : SetLogoAsync(station, ct => _logos.ImportFromUrlAsync(url, ct));
+
+    private async Task SetLogoAsync(RadioStationViewModel station, Func<CancellationToken, Task<string>> import)
+    {
         await RunAsync(
             async ct =>
             {
-                var file = await _logos.ImportAsync(path, ct);
+                var file = await import(ct);
                 string? previous = null;
                 await _configuration.UpdateAsync(
                     s =>

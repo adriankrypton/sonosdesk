@@ -89,6 +89,10 @@
                                   Content="{l:T settings.network.stream_metadata}" />
                         <TextBlock Style="{StaticResource SettingHintStyle}" Margin="28,2,0,0"
                                    Text="{l:T settings.network.stream_metadata_hint}" />
+                        <CheckBox Margin="0,8,0,0" IsChecked="{Binding LookUpTrackCovers}"
+                                  Content="{l:T settings.network.track_covers}" />
+                        <TextBlock Style="{StaticResource SettingHintStyle}" Margin="28,2,0,0"
+                                   Text="{l:T settings.network.track_covers_hint}" />
                         <TextBlock Text="{l:T settings.network.manual_addresses}" Margin="0,12,0,4" Style="{StaticResource SettingLabelStyle}" />
                         <TextBox Text="{Binding ManualAddresses, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MinHeight="64"
                                  TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{l:T settings.network.manual_addresses}" />

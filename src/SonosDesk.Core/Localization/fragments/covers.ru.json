@@ -1,0 +1,9 @@
+{
+  "settings.network.track_covers": "Для радио искать обложку текущего трека",
+  "settings.network.track_covers_hint": "SonosDesk запрашивает обложку в поиске iTunes от Apple (отправляются только исполнитель и название). Если ничего не найдено, остаётся логотип станции.",
+  "radio.menu.logo_from_url": "Логотип по интернет-адресу …",
+  "radio.logo_url_title": "Логотип по интернет-адресу",
+  "radio.logo_url_hint": "Адрес изображения для «{0}» (PNG, JPG, GIF или WebP). SonosDesk загрузит его один раз и сохранит локально.",
+  "app.logo_invalid_url": "Введите интернет-адрес, начинающийся с http:// или https://.",
+  "app.logo_download_failed": "По этому адресу изображение не найдено."
+}
