@@ -49,6 +49,15 @@ controlled like a Sonos room, too.
 
 ## Release notes
 
+### 0.2.0 – 29 November 2026
+
+- **Covers for radio songs**: when a station sends artist and title, the song's cover replaces the station logo
+- **Station logo from a web address**, and own logos right from the tiles in the *Favorites* card (right click)
+- **PC audio on Sonos**: play what the PC plays, a microphone, line-in or a virtual cable on a room
+- **My stations in the favorites** card, after the Sonos favorites
+- **Mac**: quick controls from the menu bar icon, like the Windows flyout
+- Installer asks for the language; receivers in the Windows flyout; the last receiver is selected again after a restart
+
 ### 0.1.1 – 20 October 2026
 
 - **SonosDesk for Mac** (Apple Silicon and Intel, macOS 12 or newer) with menu bar icon

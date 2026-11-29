@@ -33,7 +33,7 @@ process starts and stops. It reuses `SonosDesk.Core` and `SonosDesk.Infrastructu
 
 ```jsonc
 {
-  "version": "0.1.1",
+  "version": "0.2.0",
   "backend": "Lokal (UPnP)",
   "capabilities": ["playback", "seek", "queue", "soundSettings", "sleepTimer", "crossfade", "favorites", "playStreamUrl", "grouping", ...],
   "discovery": DiscoveryDto,
@@ -178,7 +178,7 @@ Settings and app
 | --- | --- |
 | `GET /api/settings` | → `AppSettings` |
 | `PUT /api/settings` | `AppSettings` → normalized `AppSettings` |
-| `GET /api/update` | → `{ "current": "0.1.1", "available": { "version", "url", "notes" } | null }` |
+| `GET /api/update` | → `{ "current": "0.2.0", "available": { "version", "url", "notes" } | null }` |
 | `GET /api/art?u=<url>` | image bytes (only http(s) artwork the server allows) |
 | `GET /api/logo/{file}` | custom station logo |
 | `GET /api/players/{id}/info` | → `[{ "label", "value" }]` speaker info rows |
