@@ -38,6 +38,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     private bool _favoritesRequested;
     private readonly StationLogoService _logos;
     private readonly IRadioLogoResolver _logoResolver;
+    private readonly TrackCoverService _covers;
     private readonly IHostNameResolver _hostNames;
     private readonly IReceiverClient _receiverClient;
     private readonly IReceiverDiscovery _receiverDiscovery;
@@ -56,6 +57,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         PcAudioViewModel pcAudio,
         StationLogoService logos,
         IRadioLogoResolver logoResolver,
+        TrackCoverService covers,
         UpdateService updates,
         IHostNameResolver hostNames,
         IReceiverClient receiverClient,
@@ -76,6 +78,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         PcAudio.TargetProvider = () => SelectedGroup;
         _logos = logos;
         _logoResolver = logoResolver;
+        _covers = covers;
         _state = state;
         _discovery = discovery;
         _control = control;
@@ -715,7 +718,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             var existing = Groups.FirstOrDefault(g => g.Id == snapshot.Group.Id);
             if (existing is null)
             {
-                existing = new GroupViewModel(snapshot.Group, _control, _state, _dispatcher, Notifier, Logger, _logos, _logoResolver);
+                existing = new GroupViewModel(snapshot.Group, _control, _state, _dispatcher, Notifier, Logger, _logos, _logoResolver, _covers);
                 Groups.Insert(Math.Min(index, Groups.Count), existing);
             }
             else

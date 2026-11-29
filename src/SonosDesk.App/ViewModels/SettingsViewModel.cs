@@ -95,6 +95,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public partial bool ReadStreamMetadata { get; set; }
 
     [ObservableProperty]
+    public partial bool LookUpTrackCovers { get; set; }
+
+    [ObservableProperty]
     public partial bool CheckForUpdates { get; set; }
 
     [ObservableProperty]
@@ -209,6 +212,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         DiscoveryIntervalSeconds = s.DiscoveryIntervalSeconds;
         VolumeStep = s.VolumeStep;
         ReadStreamMetadata = s.ReadStreamMetadata;
+        LookUpTrackCovers = s.LookUpTrackCovers;
         CheckForUpdates = s.CheckForUpdates;
         VolumeFadeSeconds = s.VolumeFadeMilliseconds / 1000.0;
         WindowsMediaControls = s.WindowsMediaControls;
@@ -406,6 +410,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
                     DiscoveryIntervalSeconds = DiscoveryIntervalSeconds,
                     VolumeStep = VolumeStep,
                     ReadStreamMetadata = ReadStreamMetadata,
+                    LookUpTrackCovers = LookUpTrackCovers,
                     CheckForUpdates = CheckForUpdates,
                     VolumeFadeMilliseconds = (int)Math.Round(VolumeFadeSeconds * 1000),
                     WindowsMediaControls = WindowsMediaControls,

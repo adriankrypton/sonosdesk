@@ -67,6 +67,10 @@ public static class InfrastructureServiceCollectionExtensions
             sp.GetRequiredService<ILogger<RadioBrowserClient>>()));
         services.AddSingleton<IStreamMetadataProvider, IcyMetadataClient>();
         services.AddSingleton<IRadioLogoResolver, RadioLogoResolver>();
+        services.AddSingleton<ITrackArtworkResolver>(sp => new ITunesArtworkResolver(
+            new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) }),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<ILogger<ITunesArtworkResolver>>()));
         services.AddSingleton<IStreamUrlResolver, StreamUrlResolver>();
 
         services.AddSingleton<IHostNameResolver, DnsHostNameResolver>();
@@ -87,6 +91,7 @@ public static class InfrastructureServiceCollectionExtensions
 
         // Core orchestration
         services.AddSingleton<ISonosStateService, SonosStateService>();
+        services.AddSingleton<TrackCoverService>();
         services.AddSingleton<IAudioCaptureProvider, WasapiCaptureProvider>();
         services.AddSingleton<PcAudioService>();
         services.AddSingleton<IQuickActionExecutor, QuickActionExecutor>();

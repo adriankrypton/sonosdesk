@@ -1,0 +1,9 @@
+{
+  "settings.network.track_covers": "Pour la radio, rechercher la pochette du titre en cours",
+  "settings.network.track_covers_hint": "SonosDesk demande la pochette à la recherche iTunes d’Apple (seuls l’artiste et le titre sont envoyés). Sans résultat, le logo de la station reste affiché.",
+  "radio.menu.logo_from_url": "Logo depuis une adresse web …",
+  "radio.logo_url_title": "Logo depuis une adresse web",
+  "radio.logo_url_hint": "Adresse d’une image pour « {0} » (PNG, JPG, GIF ou WebP). SonosDesk la télécharge une fois et la conserve localement.",
+  "app.logo_invalid_url": "Saisissez une adresse web commençant par http:// ou https://.",
+  "app.logo_download_failed": "Aucune image trouvée à cette adresse."
+}

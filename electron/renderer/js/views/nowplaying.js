@@ -4,7 +4,7 @@ import { emptyRoomsText, formatTime, sourceText } from '../format.js';
 import {
   state, groupPosition, groupVolume, has, isGroupBuffering, isGroupPlaying, memberVolume, selectedGroup, sleepRemaining,
 } from '../state.js';
-import { openMenuAt } from '../ui.js';
+import { contextMenuHandler, openMenuAt } from '../ui.js';
 import {
   clearQueue, cycleRepeat, dissolveGroup, isReceiverLinkedTo, loadFavorites, loadQueue, nextTrack, partyMode, playFavorite,
   playQueueItem, previousTrack, removeQueueItem, rescan, resetEqualizer, seek, setGroupVolume, setMemberVolume, setSleepTimer,
@@ -13,6 +13,7 @@ import {
 } from '../actions/sonos.js';
 import { loadPcAudio, setPcAudioDevice, setPcAudioFormat, startPcAudio, stopPcAudio } from '../actions/pcaudio.js';
 import { playStation, stationLogo } from '../actions/radio.js';
+import { stationMenu } from './radio.js';
 import { art, cardHeader, checkbox, chip, expander, iconButton, playPauseButton, slider, spinner } from './common.js';
 import { icons } from './icons.js';
 
@@ -151,7 +152,7 @@ function favoritesCard(group) {
         <span class="tile-label">${favorite.title}</span>
       </button>`)}
       ${stations.map((station) => html`<button type="button" class="tile" title=${t('vm.my_stations')}
-        aria-label=${station.name} @click=${() => playStation(station)}>
+        aria-label=${station.name} @click=${() => playStation(station)} @contextmenu=${contextMenuHandler(() => stationMenu(station))}>
         ${art(stationLogo(station), { size: 104, className: 'contain', seed: station.name })}
         <span class="tile-label">${station.name}</span>
       </button>`)}

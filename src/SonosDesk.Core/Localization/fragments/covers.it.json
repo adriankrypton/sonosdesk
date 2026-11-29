@@ -1,0 +1,9 @@
+{
+  "settings.network.track_covers": "Per la radio, cerca la copertina del brano corrente",
+  "settings.network.track_covers_hint": "SonosDesk chiede la copertina alla ricerca iTunes di Apple (vengono inviati solo artista e titolo). Senza risultati resta il logo della stazione.",
+  "radio.menu.logo_from_url": "Logo da indirizzo web …",
+  "radio.logo_url_title": "Logo da indirizzo web",
+  "radio.logo_url_hint": "Indirizzo di un’immagine per «{0}» (PNG, JPG, GIF o WebP). SonosDesk la scarica una volta e la salva in locale.",
+  "app.logo_invalid_url": "Inserisci un indirizzo web che inizi con http:// o https://.",
+  "app.logo_download_failed": "Nessuna immagine trovata a questo indirizzo."
+}

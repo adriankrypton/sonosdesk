@@ -19,6 +19,8 @@
                         <Separator />
                         <MenuItem Header="{l:T radio.menu.choose_logo}" Command="{Binding ChangeLogoCommand}"
                                   CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                        <MenuItem Header="{l:T radio.menu.logo_from_url}" Command="{Binding ChangeLogoFromUrlCommand}"
+                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                         <MenuItem Header="{l:T radio.menu.reset_logo}" Command="{Binding ResetLogoCommand}"
                                   CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   IsEnabled="{Binding PlacementTarget.DataContext.HasCustomLogo, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />

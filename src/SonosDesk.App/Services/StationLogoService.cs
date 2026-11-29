@@ -10,7 +10,7 @@ using SonosDesk.Core.Settings;
 
 namespace SonosDesk.App.Services;
 
-public sealed class StationLogoService(IAppPaths paths, ISonosConfigurationService configuration, ILogger<StationLogoService> logger)
+public sealed class StationLogoService(IAppPaths paths, ISonosConfigurationService configuration, IAlbumArtProvider images, ILogger<StationLogoService> logger)
 {
     public const int LogoSize = 256;
     private const long MaxSourceBytes = 20 * 1024 * 1024;
@@ -31,6 +31,24 @@ public sealed class StationLogoService(IAppPaths paths, ISonosConfigurationServi
         }
 
         var source = await File.ReadAllBytesAsync(sourcePath, cancellationToken).ConfigureAwait(false);
+        return await SaveAsync(source, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Downloads a picture (http/https, at most a few MB) and keeps a scaled copy locally like a picked file.
+    public async Task<string> ImportFromUrlAsync(string url, CancellationToken cancellationToken = default)
+    {
+        if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new SonosException(SonosErrorKind.Rejected, L.T("app.logo_invalid_url"));
+        }
+
+        var source = await images.GetAlbumArtAsync(uri, cancellationToken).ConfigureAwait(false)
+            ?? throw new SonosException(SonosErrorKind.NotFound, L.T("app.logo_download_failed"));
+        return await SaveAsync(source, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<string> SaveAsync(byte[] source, CancellationToken cancellationToken)
+    {
         var png = await Task.Run(() => ScaleToPng(source), cancellationToken).ConfigureAwait(false)
             ?? throw new SonosException(SonosErrorKind.Rejected, L.T("app.logo_unsupported"));
 
