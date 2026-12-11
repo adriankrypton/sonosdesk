@@ -39,6 +39,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     private readonly StationLogoService _logos;
     private readonly IRadioLogoResolver _logoResolver;
     private readonly TrackCoverService _covers;
+    private readonly DiscordPresenceService _presence;
     private readonly IHostNameResolver _hostNames;
     private readonly IReceiverClient _receiverClient;
     private readonly IReceiverDiscovery _receiverDiscovery;
@@ -58,6 +59,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         StationLogoService logos,
         IRadioLogoResolver logoResolver,
         TrackCoverService covers,
+        DiscordPresenceService presence,
         UpdateService updates,
         IHostNameResolver hostNames,
         IReceiverClient receiverClient,
@@ -79,6 +81,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         _logos = logos;
         _logoResolver = logoResolver;
         _covers = covers;
+        _presence = presence;
         _state = state;
         _discovery = discovery;
         _control = control;
@@ -104,6 +107,8 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             {
                 group.Tick(_ticker.Interval);
             }
+
+            _presence.Update(ListeningIn(SelectedGroup));
         };
         _ticker.Start();
 
@@ -112,6 +117,23 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         SyncGroups();
         InitializeReceivers();
         OnFavoriteSourcesChanged(null, new(NotifyCollectionChangedAction.Reset));
+    }
+
+    // The Discord status follows the room shown in the window, and only while it plays.
+    private static NowListening? ListeningIn(GroupViewModel? group)
+    {
+        if (group is not { IsPlaying: true, DisplayTitle: { Length: > 0 } title })
+        {
+            return null;
+        }
+
+        return new NowListening(
+            title,
+            group.DisplayArtist,
+            group.IsRadio ? group.StationName : group.Album,
+            group.ShareableArt,
+            group.IsRadio ? null : group.Position,
+            group.IsRadio ? null : group.Duration);
     }
 
     public UserNotifier Notifications => Notifier;

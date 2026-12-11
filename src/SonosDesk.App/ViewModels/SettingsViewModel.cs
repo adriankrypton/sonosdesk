@@ -98,6 +98,12 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public partial bool LookUpTrackCovers { get; set; }
 
     [ObservableProperty]
+    public partial bool DiscordPresence { get; set; }
+
+    [ObservableProperty]
+    public partial string DiscordApplicationId { get; set; } = string.Empty;
+
+    [ObservableProperty]
     public partial bool CheckForUpdates { get; set; }
 
     [ObservableProperty]
@@ -213,6 +219,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
         VolumeStep = s.VolumeStep;
         ReadStreamMetadata = s.ReadStreamMetadata;
         LookUpTrackCovers = s.LookUpTrackCovers;
+        DiscordPresence = s.DiscordPresence;
+        DiscordApplicationId = s.DiscordApplicationId ?? string.Empty;
         CheckForUpdates = s.CheckForUpdates;
         VolumeFadeSeconds = s.VolumeFadeMilliseconds / 1000.0;
         WindowsMediaControls = s.WindowsMediaControls;
@@ -411,6 +419,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
                     VolumeStep = VolumeStep,
                     ReadStreamMetadata = ReadStreamMetadata,
                     LookUpTrackCovers = LookUpTrackCovers,
+                    DiscordPresence = DiscordPresence,
+                    DiscordApplicationId = string.IsNullOrWhiteSpace(DiscordApplicationId) ? null : DiscordApplicationId.Trim(),
                     CheckForUpdates = CheckForUpdates,
                     VolumeFadeMilliseconds = (int)Math.Round(VolumeFadeSeconds * 1000),
                     WindowsMediaControls = WindowsMediaControls,

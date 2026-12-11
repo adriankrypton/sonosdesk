@@ -1,0 +1,7 @@
+{
+  "settings.discord.title": "Discord (beta)",
+  "settings.discord.enable": "Mostra nello stato di Discord cosa stai ascoltando",
+  "settings.discord.enable_hint": "Mostra titolo, artista e copertina della stanza selezionata nella finestra come «Sta ascoltando …» nell'app Discord di questo PC. Solo durante la riproduzione; nulla viene inviato se non tramite Discord.",
+  "settings.discord.app_id": "ID applicazione Discord",
+  "settings.discord.app_id_hint": "Crea un'applicazione nel portale sviluppatori di Discord (il suo nome appare nello stato, ad es. «SonosDesk») e incolla qui il suo Application ID:"
+}

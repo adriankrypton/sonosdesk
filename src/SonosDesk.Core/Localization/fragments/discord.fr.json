@@ -1,0 +1,7 @@
+{
+  "settings.discord.title": "Discord (bêta)",
+  "settings.discord.enable": "Afficher la lecture en cours dans le statut Discord",
+  "settings.discord.enable_hint": "Affiche le titre, l'artiste et la pochette de la pièce sélectionnée dans la fenêtre comme « Écoute … » dans l'application Discord de ce PC. Uniquement pendant la lecture ; rien n'est envoyé ailleurs que via Discord.",
+  "settings.discord.app_id": "ID d'application Discord",
+  "settings.discord.app_id_hint": "Créez une application dans le portail développeur Discord (son nom apparaît dans le statut, p. ex. « SonosDesk ») et collez ici son Application ID :"
+}

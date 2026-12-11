@@ -69,6 +69,12 @@ public sealed record AppSettings
     // For radio, look up the cover of the current song on the internet (artist and title only).
     public bool LookUpTrackCovers { get; init; } = true;
 
+    // Beta: show the current song as "Listening to ..." in the Discord desktop app.
+    public bool DiscordPresence { get; init; }
+
+    // The Discord application whose name appears in the status (developer portal, "Application ID").
+    public string? DiscordApplicationId { get; init; }
+
     public bool CheckForUpdates { get; init; } = true;
 
     public string? SkippedUpdateVersion { get; init; }

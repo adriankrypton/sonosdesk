@@ -32,6 +32,7 @@ public static class SettingsNormalizer
             VolumeFadeMilliseconds = Math.Clamp(settings.VolumeFadeMilliseconds, 0, AppSettings.MaxVolumeFadeMilliseconds),
             DefaultRoom = TrimToNull(settings.DefaultRoom),
             ActiveRoom = TrimToNull(settings.ActiveRoom),
+            DiscordApplicationId = TrimToNull(settings.DiscordApplicationId) is { } discordId && discordId.Length <= 32 ? discordId : null,
             ActiveReceiverId = receivers.Any(r => r.Id == settings.ActiveReceiverId) ? settings.ActiveReceiverId : null,
             ManualPlayerAddresses = (settings.ManualPlayerAddresses ?? [])
                 .Select(TrimToNull)

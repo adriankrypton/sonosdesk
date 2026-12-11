@@ -92,6 +92,8 @@ public static class InfrastructureServiceCollectionExtensions
         // Core orchestration
         services.AddSingleton<ISonosStateService, SonosStateService>();
         services.AddSingleton<TrackCoverService>();
+        services.AddSingleton<IDiscordPresenceClient, Discord.DiscordIpcClient>();
+        services.AddSingleton<DiscordPresenceService>();
         services.AddSingleton<IAudioCaptureProvider, WasapiCaptureProvider>();
         services.AddSingleton<PcAudioService>();
         services.AddSingleton<IQuickActionExecutor, QuickActionExecutor>();

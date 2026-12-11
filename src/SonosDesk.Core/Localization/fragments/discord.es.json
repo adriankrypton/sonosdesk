@@ -1,0 +1,7 @@
+{
+  "settings.discord.title": "Discord (beta)",
+  "settings.discord.enable": "Mostrar en el estado de Discord lo que suena",
+  "settings.discord.enable_hint": "Muestra título, artista y carátula de la sala seleccionada en la ventana como «Escuchando …» en la app de Discord de este PC. Solo durante la reproducción; no se envía nada salvo a través de Discord.",
+  "settings.discord.app_id": "ID de aplicación de Discord",
+  "settings.discord.app_id_hint": "Crea una aplicación en el portal de desarrolladores de Discord (su nombre aparece en el estado, p. ej. «SonosDesk») y pega aquí su Application ID:"
+}
