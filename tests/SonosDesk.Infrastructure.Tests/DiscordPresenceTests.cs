@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using SonosDesk.Core.Interfaces;
+using SonosDesk.Core.Localization;
 using SonosDesk.Core.Services;
 using SonosDesk.Core.Settings;
 using SonosDesk.Infrastructure.Discord;
@@ -66,6 +67,42 @@ public class DiscordPresenceTests
 
         using var refused = new DiscordIpcClient(_ => Task.FromResult<Stream?>(new FakeDiscord { RejectHandshake = true }), NullLogger<DiscordIpcClient>.Instance);
         Assert.False(await refused.SetActivityAsync(AppId, DiscordPresenceService.ToActivity(Song, DateTimeOffset.UtcNow)));
+    }
+
+    [Theory]
+    [InlineData(DiscordStatusLine.Title)]
+    [InlineData(DiscordStatusLine.SongAtStation)]
+    [InlineData(DiscordStatusLine.StationOnSonos)]
+    [InlineData(DiscordStatusLine.Station)]
+    public void StatusLineSaysWhatTheUserPicked(DiscordStatusLine line)
+    {
+        var radio = new NowListening("Sexy And I Know It", "LMFAO", "Radio Bollerwagen", null, null, null, null) { Station = "Radio Bollerwagen" };
+        var song = L.F("discord.status.by", "Sexy And I Know It", "LMFAO");
+
+        var activity = DiscordPresenceService.ToActivity(radio, DateTimeOffset.UtcNow, new DiscordOptions(StatusLine: line));
+
+        var (details, state) = line switch
+        {
+            DiscordStatusLine.SongAtStation => (L.F("discord.status.at", song, "Radio Bollerwagen"), (string?)null),
+            DiscordStatusLine.StationOnSonos => (L.F("discord.status.on_sonos", "Radio Bollerwagen"), song),
+            DiscordStatusLine.Station => ("Radio Bollerwagen", song),
+            _ => ("Sexy And I Know It", "LMFAO · Radio Bollerwagen"),
+        };
+        Assert.Equal(details, activity.Details);
+        Assert.Equal(state, activity.State);
+    }
+
+    [Fact]
+    public void StationStatusFallsBackToTheTitleWithoutRadio()
+    {
+        var album = new NowListening("Halo", "Beyoncé", "I Am... Sasha Fierce", null, null, null, null);
+
+        var station = DiscordPresenceService.ToActivity(album, DateTimeOffset.UtcNow, new DiscordOptions(StatusLine: DiscordStatusLine.Station));
+        var full = DiscordPresenceService.ToActivity(album, DateTimeOffset.UtcNow, new DiscordOptions(StatusLine: DiscordStatusLine.SongAtStation));
+
+        Assert.Equal("Halo", station.Details);
+        Assert.Equal(L.F("discord.status.by", "Halo", "Beyoncé"), full.Details);
+        Assert.Equal("I Am... Sasha Fierce", full.State);
     }
 
     [Fact]

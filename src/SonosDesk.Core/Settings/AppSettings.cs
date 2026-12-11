@@ -12,6 +12,15 @@ public enum DiscordImage
     None,
 }
 
+// What the Discord status line under the user's name says.
+public enum DiscordStatusLine
+{
+    Title,           // "Sexy And I Know It"
+    SongAtStation,   // "Sexy And I Know It by LMFAO on Radio Bollerwagen"
+    StationOnSonos,  // "Radio Bollerwagen on Sonos"
+    Station,         // "Radio Bollerwagen"
+}
+
 public enum AppTheme
 {
     System,
@@ -85,6 +94,8 @@ public sealed record AppSettings
     public string? DiscordApplicationId { get; init; }
 
     public DiscordImage DiscordImage { get; init; } = DiscordImage.CoverWithLogo;
+
+    public DiscordStatusLine DiscordStatusLine { get; init; } = DiscordStatusLine.Title;
 
     // Station (radio) or album next to the song.
     public bool DiscordShowStation { get; init; } = true;

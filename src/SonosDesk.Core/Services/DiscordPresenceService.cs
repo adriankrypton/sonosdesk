@@ -1,4 +1,5 @@
 using SonosDesk.Core.Interfaces;
+using SonosDesk.Core.Localization;
 using SonosDesk.Core.Settings;
 
 namespace SonosDesk.Core.Services;
@@ -12,13 +13,18 @@ public sealed record NowListening(
     Uri? Cover,
     Uri? Logo,
     TimeSpan? Position,
-    TimeSpan? Duration);
+    TimeSpan? Duration)
+{
+    // The radio station's name; null for anything that is not radio.
+    public string? Station { get; init; }
+}
 
 public sealed record DiscordOptions(
     DiscordImage Image = DiscordImage.CoverWithLogo,
     bool ShowStation = true,
     bool ShowTime = true,
-    bool ShowSonosDesk = true);
+    bool ShowSonosDesk = true,
+    DiscordStatusLine StatusLine = DiscordStatusLine.Title);
 
 // The "Listening to ..." status in Discord (beta). Sends only real changes and keeps to Discord's
 // limit of five updates per 20 seconds; the last state always wins.
@@ -69,7 +75,7 @@ public sealed class DiscordPresenceService : IDisposable
     {
         var settings = _configuration.Current;
         var app = settings.DiscordPresence ? ApplicationIdFor(settings.DiscordApplicationId) : null;
-        var activity = app is null || now is null ? null : ToActivity(now, _time.GetUtcNow(), new DiscordOptions(settings.DiscordImage, settings.DiscordShowStation, settings.DiscordShowTime, settings.DiscordShowSonosDesk));
+        var activity = app is null || now is null ? null : ToActivity(now, _time.GetUtcNow(), new DiscordOptions(settings.DiscordImage, settings.DiscordShowStation, settings.DiscordShowTime, settings.DiscordShowSonosDesk, settings.DiscordStatusLine));
 
         lock (_gate)
         {
@@ -113,6 +119,24 @@ public sealed class DiscordPresenceService : IDisposable
             state = state is null ? context : $"{state} · {context}";
         }
 
+        // Discord's status line shows the first text line; it says what the user picked.
+        var details = now.Title;
+        var station = Fit(now.Station);
+        var song = now.Artist is null ? now.Title : L.F("discord.status.by", now.Title, now.Artist);
+        var sameAsStation = station is not null && string.Equals(now.Title.Trim(), station, StringComparison.CurrentCultureIgnoreCase);
+        switch (options.StatusLine)
+        {
+            case DiscordStatusLine.SongAtStation:
+                details = station is null || sameAsStation || !options.ShowStation ? song : L.F("discord.status.at", song, station);
+                state = station is null || !options.ShowStation ? context : null;
+                break;
+            case DiscordStatusLine.StationOnSonos when station is not null:
+            case DiscordStatusLine.Station when station is not null:
+                details = options.StatusLine == DiscordStatusLine.Station ? station : L.F("discord.status.on_sonos", station);
+                state = sameAsStation ? null : song; // the song moves to the second line
+                break;
+        }
+
         DateTimeOffset? start = null;
         DateTimeOffset? end = null;
         if (options.ShowTime && now.Position is { } position && position >= TimeSpan.Zero)
@@ -125,7 +149,7 @@ public sealed class DiscordPresenceService : IDisposable
         }
 
         return new DiscordActivity(
-            Fit(now.Title)!,
+            Fit(details) ?? Fit(now.Title)!,
             Fit(state),
             large is null || !options.ShowSonosDesk ? null : "SonosDesk",
             large,

@@ -180,6 +180,21 @@ public class AutomationSchedulerTests
     }
 
     [Fact]
+    public async Task Scheduler_can_be_disposed_twice_like_on_exit()
+    {
+        var control = new FakeControlService();
+        var configuration = new FakeConfiguration(new AppSettings());
+        var time = new FakeTimeProvider();
+        var executor = new QuickActionExecutor(control, configuration, NullLogger<QuickActionExecutor>.Instance);
+        var state = new SonosStateService(control, new FakeDiscovery(), configuration, time, NullLogger<SonosStateService>.Instance);
+        var scheduler = new AutomationScheduler(configuration, executor, state, time, NullLogger<AutomationScheduler>.Instance);
+        scheduler.Start();
+
+        await scheduler.DisposeAsync(); // the app stops it on exit ...
+        await scheduler.DisposeAsync(); // ... and the service container disposes it again
+    }
+
+    [Fact]
     public async Task Check_runs_quick_action_of_due_rule()
     {
         var control = new FakeControlService();
@@ -194,14 +209,15 @@ public class AutomationSchedulerTests
         var executor = new QuickActionExecutor(control, configuration, NullLogger<QuickActionExecutor>.Instance);
         var state = new SonosStateService(control, new FakeDiscovery(), configuration, time, NullLogger<SonosStateService>.Instance);
         await using var scheduler = new AutomationScheduler(configuration, executor, state, time, NullLogger<AutomationScheduler>.Instance);
-        QuickActionResult? result = null;
-        scheduler.RuleExecuted += (_, r) => result = r;
+        var executed = new TaskCompletionSource<QuickActionResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        scheduler.RuleExecuted += (_, r) => executed.TrySetResult(r);
 
         scheduler.Start();
         time.Advance(TimeSpan.FromSeconds(20));
-        await scheduler.CheckAsync(CancellationToken.None);
+        await scheduler.CheckAsync(CancellationToken.None); // the background loop may run the rule first
 
+        var result = await executed.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Contains("pause:G2", control.Calls);
-        Assert.True(result!.Success);
+        Assert.True(result.Success);
     }
 }

@@ -10,7 +10,8 @@ The section of a version is used as the text of its GitHub release.
 ### Added
 - **Discord status (beta, Windows):** shows the song of the room selected in the window as *Listening to …* in
   the Discord app on the same PC. Choose the picture (cover with a small station logo, cover, station logo or
-  none) and whether the station or album and the time are shown. The status reads the song title; *SonosDesk*
+  none), what the status line says (title, title by artist on station, station on Sonos or only the station) and
+  whether the station or album and the time are shown. *SonosDesk*
   only appears when hovering over the picture and links to the project page – or not at all, if you prefer. Off by default; turn it on under
   *Settings → Discord*. Discord has to run on the PC; the status is cleared when playback stops.
 

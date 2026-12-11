@@ -34,6 +34,7 @@ public static class SettingsNormalizer
             DefaultRoom = TrimToNull(settings.DefaultRoom),
             ActiveRoom = TrimToNull(settings.ActiveRoom),
             DiscordImage = Enum.IsDefined(settings.DiscordImage) ? settings.DiscordImage : DiscordImage.CoverWithLogo,
+            DiscordStatusLine = Enum.IsDefined(settings.DiscordStatusLine) ? settings.DiscordStatusLine : DiscordStatusLine.Title,
             DiscordApplicationId = TrimToNull(settings.DiscordApplicationId) is { } discordId && DiscordPresenceService.IsValidApplicationId(discordId) ? discordId : null,
             ActiveReceiverId = receivers.Any(r => r.Id == settings.ActiveReceiverId) ? settings.ActiveReceiverId : null,
             ManualPlayerAddresses = (settings.ManualPlayerAddresses ?? [])

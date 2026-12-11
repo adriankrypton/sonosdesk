@@ -121,6 +121,15 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="240" />
                                 </Grid.ColumnDefinitions>
+                                <TextBlock Text="{l:T settings.discord.status}" Style="{StaticResource SettingLabelStyle}" />
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding DiscordStatusLines}" SelectedItem="{Binding SelectedDiscordStatusLine}"
+                                          AutomationProperties.Name="{l:T settings.discord.status}" />
+                            </Grid>
+                            <Grid Style="{StaticResource RowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="240" />
+                                </Grid.ColumnDefinitions>
                                 <TextBlock Text="{l:T settings.discord.image}" Style="{StaticResource SettingLabelStyle}" />
                                 <ComboBox Grid.Column="1" ItemsSource="{Binding DiscordImages}" SelectedItem="{Binding SelectedDiscordImage}"
                                           AutomationProperties.Name="{l:T settings.discord.image}" />
