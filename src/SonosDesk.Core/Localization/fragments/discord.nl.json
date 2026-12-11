@@ -1,7 +1,16 @@
 {
-  "settings.discord.title": "Discord (bèta)",
+  "settings.discord.title": "Discord",
   "settings.discord.enable": "Laat in je Discord-status zien wat er speelt",
-  "settings.discord.enable_hint": "Toont titel, artiest en hoes van de in het venster gekozen ruimte als ‘Luistert naar …’ in de Discord-app op deze pc. Alleen tijdens het afspelen; er wordt niets verstuurd behalve via Discord zelf.",
-  "settings.discord.app_id": "Discord-applicatie-ID",
-  "settings.discord.app_id_hint": "Maak een applicatie aan in het Discord-ontwikkelaarsportaal (de naam verschijnt in de status, bijv. ‘SonosDesk’) en plak hier de Application ID:"
+  "settings.discord.enable_hint": "Toont titel en artiest van de in het venster gekozen ruimte als ‘Luistert naar …’ in de Discord-app op deze pc, alleen tijdens het afspelen. Bèta: Discord moet op deze pc draaien.",
+  "settings.discord.app_id": "Eigen Discord-applicatie (optioneel)",
+  "settings.discord.app_id_hint": "Leeg laten om ‘SonosDesk’ in de status te tonen. Voor een andere naam maak je een eigen applicatie aan en vul je de Application ID in:",
+  "settings.discord.beta": "Bèta",
+  "settings.discord.image": "Afbeelding",
+  "settings.discord.image.cover_logo": "Hoes, klein zenderlogo",
+  "settings.discord.image.cover": "Hoes",
+  "settings.discord.image.logo": "Zenderlogo",
+  "settings.discord.image.none": "Geen afbeelding",
+  "settings.discord.show_station": "Zender of album tonen",
+  "settings.discord.show_time": "Tijd tonen (als de lengte van het nummer bekend is)",
+  "settings.discord.link_hint": "De status toont de titel van het nummer. ‘SonosDesk’ verschijnt alleen als je over de afbeelding beweegt en linkt naar de projectpagina."
 }

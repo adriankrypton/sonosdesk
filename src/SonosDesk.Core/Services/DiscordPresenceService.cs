@@ -1,21 +1,32 @@
 using SonosDesk.Core.Interfaces;
+using SonosDesk.Core.Settings;
 
 namespace SonosDesk.Core.Services;
 
 // What the app is playing right now, as far as Discord needs to know.
+// Cover is the song's cover, Logo the station logo (radio only); both public HTTPS addresses or null.
 public sealed record NowListening(
     string Title,
     string? Artist,
     string? Context,
-    Uri? ImageUrl,
+    Uri? Cover,
+    Uri? Logo,
     TimeSpan? Position,
     TimeSpan? Duration);
+
+public sealed record DiscordOptions(DiscordImage Image = DiscordImage.CoverWithLogo, bool ShowStation = true, bool ShowTime = true);
 
 // The "Listening to ..." status in Discord (beta). Sends only real changes and keeps to Discord's
 // limit of five updates per 20 seconds; the last state always wins.
 public sealed class DiscordPresenceService : IDisposable
 {
     public static readonly TimeSpan MinInterval = TimeSpan.FromSeconds(4);
+
+    // The "SonosDesk" application in the Discord developer portal; its name and icon appear in the status.
+    public const string DefaultApplicationId = "1580918378976252057";
+
+    // "SonosDesk" appears only as the hover text of the picture, linking here.
+    public static readonly Uri ProjectUrl = new("https://github.com/adriankrypton/sonosdesk");
 
     private readonly IDiscordPresenceClient _client;
     private readonly ISonosConfigurationService _configuration;
@@ -40,6 +51,10 @@ public sealed class DiscordPresenceService : IDisposable
         _time = time;
     }
 
+    // An own application id from the settings, otherwise SonosDesk's.
+    public static string ApplicationIdFor(string? configured) =>
+        IsValidApplicationId(configured) ? configured!.Trim() : DefaultApplicationId;
+
     public static bool IsValidApplicationId(string? id) =>
         id is { Length: >= 17 and <= 21 } && id.All(char.IsAsciiDigit);
 
@@ -47,8 +62,8 @@ public sealed class DiscordPresenceService : IDisposable
     public void Update(NowListening? now)
     {
         var settings = _configuration.Current;
-        var app = settings.DiscordPresence && IsValidApplicationId(settings.DiscordApplicationId) ? settings.DiscordApplicationId : null;
-        var activity = app is null || now is null ? null : ToActivity(now, _time.GetUtcNow());
+        var app = settings.DiscordPresence ? ApplicationIdFor(settings.DiscordApplicationId) : null;
+        var activity = app is null || now is null ? null : ToActivity(now, _time.GetUtcNow(), new DiscordOptions(settings.DiscordImage, settings.DiscordShowStation, settings.DiscordShowTime));
 
         lock (_gate)
         {
@@ -71,11 +86,30 @@ public sealed class DiscordPresenceService : IDisposable
         }
     }
 
-    public static DiscordActivity ToActivity(NowListening now, DateTimeOffset utcNow)
+    public static DiscordActivity ToActivity(NowListening now, DateTimeOffset utcNow, DiscordOptions? options = null)
     {
+        options ??= new DiscordOptions();
+        var cover = Usable(now.Cover);
+        var logo = Usable(now.Logo);
+        var (large, small) = options.Image switch
+        {
+            DiscordImage.None => (null, null),
+            DiscordImage.StationLogo => (logo ?? cover, null),
+            DiscordImage.Cover => (cover ?? logo, null),
+            _ => (cover ?? logo, cover is not null && logo is not null && logo != cover ? logo : null),
+        };
+
+        var context = options.ShowStation ? Fit(now.Context) : null;
+        var state = now.Artist;
+        if (context is not null && small is null)
+        {
+            // Without the small station picture the station goes next to the artist.
+            state = state is null ? context : $"{state} · {context}";
+        }
+
         DateTimeOffset? start = null;
         DateTimeOffset? end = null;
-        if (now.Position is { } position && position >= TimeSpan.Zero)
+        if (options.ShowTime && now.Position is { } position && position >= TimeSpan.Zero)
         {
             start = utcNow - position;
             if (now.Duration is { } duration && duration > position)
@@ -86,12 +120,19 @@ public sealed class DiscordPresenceService : IDisposable
 
         return new DiscordActivity(
             Fit(now.Title)!,
-            Fit(now.Artist),
-            Fit(now.Context),
-            now.ImageUrl is { Scheme: "https" } image && image.AbsoluteUri.Length <= 256 ? image : null,
+            Fit(state),
+            large is null ? null : "SonosDesk",
+            large,
             start,
-            end);
+            end)
+        {
+            LargeUrl = large is null ? null : ProjectUrl,
+            SmallImageUrl = small,
+            SmallText = small is null ? null : context,
+        };
     }
+
+    private static Uri? Usable(Uri? image) => image is { Scheme: "https" } && image.AbsoluteUri.Length <= 256 ? image : null;
 
     // Discord wants 2 to 128 characters per text field.
     private static string? Fit(string? text)
@@ -123,6 +164,8 @@ public sealed class DiscordPresenceService : IDisposable
             && a.State == b.State
             && a.LargeText == b.LargeText
             && a.ImageUrl == b.ImageUrl
+            && a.SmallImageUrl == b.SmallImageUrl
+            && a.SmallText == b.SmallText
             && Near(a.Start, b.Start)
             && Near(a.End, b.End);
     }

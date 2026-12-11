@@ -1,7 +1,16 @@
 {
-  "settings.discord.title": "Discord (bêta)",
+  "settings.discord.title": "Discord",
   "settings.discord.enable": "Afficher la lecture en cours dans le statut Discord",
-  "settings.discord.enable_hint": "Affiche le titre, l'artiste et la pochette de la pièce sélectionnée dans la fenêtre comme « Écoute … » dans l'application Discord de ce PC. Uniquement pendant la lecture ; rien n'est envoyé ailleurs que via Discord.",
-  "settings.discord.app_id": "ID d'application Discord",
-  "settings.discord.app_id_hint": "Créez une application dans le portail développeur Discord (son nom apparaît dans le statut, p. ex. « SonosDesk ») et collez ici son Application ID :"
+  "settings.discord.enable_hint": "Affiche le titre et l'artiste de la pièce sélectionnée dans la fenêtre comme « Écoute … » dans l'application Discord de ce PC, uniquement pendant la lecture. Bêta : Discord doit être lancé sur ce PC.",
+  "settings.discord.app_id": "Application Discord personnelle (facultatif)",
+  "settings.discord.app_id_hint": "Laissez vide pour afficher « SonosDesk » dans le statut. Pour un autre nom, créez votre propre application et saisissez son Application ID :",
+  "settings.discord.beta": "Bêta",
+  "settings.discord.image": "Image",
+  "settings.discord.image.cover_logo": "Pochette, petit logo de la station",
+  "settings.discord.image.cover": "Pochette",
+  "settings.discord.image.logo": "Logo de la station",
+  "settings.discord.image.none": "Aucune image",
+  "settings.discord.show_station": "Afficher la station ou l'album",
+  "settings.discord.show_time": "Afficher la durée (si la longueur du titre est connue)",
+  "settings.discord.link_hint": "Le statut affiche le titre du morceau. « SonosDesk » n'apparaît qu'au survol de l'image et renvoie à la page du projet."
 }

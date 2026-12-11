@@ -67,6 +67,14 @@ public sealed partial class SettingsViewModel : ViewModelBase
         new(AppTheme.Dark, L.T("settings.theme.dark")),
     ];
 
+    public IReadOnlyList<Option<DiscordImage>> DiscordImages =>
+    [
+        new(DiscordImage.CoverWithLogo, L.T("settings.discord.image.cover_logo")),
+        new(DiscordImage.Cover, L.T("settings.discord.image.cover")),
+        new(DiscordImage.StationLogo, L.T("settings.discord.image.logo")),
+        new(DiscordImage.None, L.T("settings.discord.image.none")),
+    ];
+
     public IReadOnlyList<Option<SonosBackendKind>> Backends =>
     [
         new(SonosBackendKind.LocalUpnp, L.T("settings.backend.local_upnp")),
@@ -102,6 +110,15 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string DiscordApplicationId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial Option<DiscordImage>? SelectedDiscordImage { get; set; }
+
+    [ObservableProperty]
+    public partial bool DiscordShowStation { get; set; }
+
+    [ObservableProperty]
+    public partial bool DiscordShowTime { get; set; }
 
     [ObservableProperty]
     public partial bool CheckForUpdates { get; set; }
@@ -206,6 +223,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         // Option labels are localized and computed on access; re-raise them so a language change is reflected.
         OnPropertyChanged(nameof(Languages));
         OnPropertyChanged(nameof(Themes));
+        OnPropertyChanged(nameof(DiscordImages));
         OnPropertyChanged(nameof(Backends));
         OnPropertyChanged(nameof(StepKinds));
         var languages = Languages;
@@ -221,6 +239,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
         LookUpTrackCovers = s.LookUpTrackCovers;
         DiscordPresence = s.DiscordPresence;
         DiscordApplicationId = s.DiscordApplicationId ?? string.Empty;
+        SelectedDiscordImage = DiscordImages.First(o => o.Value == s.DiscordImage);
+        DiscordShowStation = s.DiscordShowStation;
+        DiscordShowTime = s.DiscordShowTime;
         CheckForUpdates = s.CheckForUpdates;
         VolumeFadeSeconds = s.VolumeFadeMilliseconds / 1000.0;
         WindowsMediaControls = s.WindowsMediaControls;
@@ -420,6 +441,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
                     ReadStreamMetadata = ReadStreamMetadata,
                     LookUpTrackCovers = LookUpTrackCovers,
                     DiscordPresence = DiscordPresence,
+                    DiscordImage = SelectedDiscordImage?.Value ?? DiscordImage.CoverWithLogo,
+                    DiscordShowStation = DiscordShowStation,
+                    DiscordShowTime = DiscordShowTime,
                     DiscordApplicationId = string.IsNullOrWhiteSpace(DiscordApplicationId) ? null : DiscordApplicationId.Trim(),
                     CheckForUpdates = CheckForUpdates,
                     VolumeFadeMilliseconds = (int)Math.Round(VolumeFadeSeconds * 1000),

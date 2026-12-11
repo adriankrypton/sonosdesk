@@ -18,6 +18,7 @@ public sealed class DiscordIpcClient : IDiscordPresenceClient
     internal const int OpPong = 4;
     private const int MaxFrameBytes = 64 * 1024;
     private const int ListeningType = 2;
+    private const int ShowDetailsInStatus = 2; // member list reads "Listening to <title>", not the app name
     private static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(3);
 
     private readonly Func<CancellationToken, Task<Stream?>> _connect;
@@ -180,6 +181,7 @@ public sealed class DiscordIpcClient : IDiscordPresenceClient
             {
                 w.WriteStartObject("activity");
                 w.WriteNumber("type", ListeningType);
+                w.WriteNumber("status_display_type", ShowDetailsInStatus);
                 w.WriteString("details", activity.Details);
                 if (activity.State is { } state)
                 {
@@ -193,6 +195,20 @@ public sealed class DiscordIpcClient : IDiscordPresenceClient
                     if (activity.LargeText is { } text)
                     {
                         w.WriteString("large_text", text);
+                    }
+
+                    if (activity.LargeUrl is { } link)
+                    {
+                        w.WriteString("large_url", link.AbsoluteUri);
+                    }
+
+                    if (activity.SmallImageUrl is { } small)
+                    {
+                        w.WriteString("small_image", small.AbsoluteUri);
+                        if (activity.SmallText is { } smallText)
+                        {
+                            w.WriteString("small_text", smallText);
+                        }
                     }
 
                     w.WriteEndObject();

@@ -1,7 +1,16 @@
 {
-  "settings.discord.title": "Discord (beta)",
+  "settings.discord.title": "Discord",
   "settings.discord.enable": "Pokazuj w statusie Discorda, co gra",
-  "settings.discord.enable_hint": "Pokazuje tytuł, wykonawcę i okładkę pokoju wybranego w oknie jako „Słucha …” w aplikacji Discord na tym komputerze. Tylko podczas odtwarzania; nic nie jest wysyłane poza samym Discordem.",
-  "settings.discord.app_id": "Identyfikator aplikacji Discord",
-  "settings.discord.app_id_hint": "Utwórz aplikację w portalu deweloperów Discorda (jej nazwa pojawi się w statusie, np. „SonosDesk”) i wklej tutaj jej Application ID:"
+  "settings.discord.enable_hint": "Pokazuje tytuł i wykonawcę pokoju wybranego w oknie jako „Słucha …” w aplikacji Discord na tym komputerze, tylko podczas odtwarzania. Beta: Discord musi działać na tym komputerze.",
+  "settings.discord.app_id": "Własna aplikacja Discord (opcjonalnie)",
+  "settings.discord.app_id_hint": "Pozostaw puste, aby w statusie było „SonosDesk”. Aby użyć innej nazwy, utwórz własną aplikację i wpisz jej Application ID:",
+  "settings.discord.beta": "Beta",
+  "settings.discord.image": "Obraz",
+  "settings.discord.image.cover_logo": "Okładka, małe logo stacji",
+  "settings.discord.image.cover": "Okładka",
+  "settings.discord.image.logo": "Logo stacji",
+  "settings.discord.image.none": "Bez obrazu",
+  "settings.discord.show_station": "Pokazuj stację lub album",
+  "settings.discord.show_time": "Pokazuj czas (gdy długość utworu jest znana)",
+  "settings.discord.link_hint": "Status pokazuje tytuł utworu. „SonosDesk” pojawia się tylko po najechaniu na obraz i prowadzi do strony projektu."
 }

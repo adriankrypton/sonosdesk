@@ -109,8 +109,10 @@ public sealed partial class GroupViewModel : ViewModelBase
     [ObservableProperty]
     public partial ImageSource? AlbumArt { get; private set; }
 
-    // The artwork as a public HTTPS address (for Discord); null for speaker-local or custom images.
-    public Uri? ShareableArt { get; private set; }
+    // Song cover and station logo as public HTTPS addresses (for Discord); null for speaker-local or custom images.
+    public Uri? ShareableCover { get; private set; }
+
+    public Uri? ShareableLogo { get; private set; }
 
     [ObservableProperty]
     public partial int Volume { get; set; }
@@ -384,7 +386,8 @@ public sealed partial class GroupViewModel : ViewModelBase
     // Cover of the radio song first, then a user-chosen station logo, the stream's artwork, a looked-up logo.
     private void ApplyArt(PlaybackState playback)
     {
-        ShareableArt = Shareable(TrackCoverFor(playback)) ?? Shareable(playback.Track.AlbumArtUri) ?? Shareable(StationLogoFallback(playback));
+        ShareableCover = Shareable(TrackCoverFor(playback)) ?? (playback.IsRadio ? null : Shareable(playback.Track.AlbumArtUri));
+        ShareableLogo = playback.IsRadio ? Shareable(playback.Track.AlbumArtUri) ?? Shareable(StationLogoFallback(playback)) : null;
         if (TrackCoverFor(playback) is { } cover)
         {
             LoadArtIfChanged(cover);
@@ -473,7 +476,7 @@ public sealed partial class GroupViewModel : ViewModelBase
                     if (string.Equals(_logoLookupStation, station, StringComparison.Ordinal))
                     {
                         _foundStationLogo = logo;
-                        ShareableArt ??= Shareable(logo);
+                        ShareableLogo ??= Shareable(logo);
                         if (_artUri is null)
                         {
                             LoadArtIfChanged(logo);

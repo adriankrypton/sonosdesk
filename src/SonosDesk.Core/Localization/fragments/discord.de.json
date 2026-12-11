@@ -1,7 +1,16 @@
 {
-  "settings.discord.title": "Discord (Beta)",
+  "settings.discord.title": "Discord",
   "settings.discord.enable": "Im Discord-Status zeigen, was gerade läuft",
-  "settings.discord.enable_hint": "Zeigt Titel, Interpret und Cover des im Fenster gewählten Raums als „Hört …“ in der Discord-App auf diesem PC. Nur während der Wiedergabe; nichts wird ins Internet gesendet außer über Discord selbst.",
-  "settings.discord.app_id": "Discord-Anwendungs-ID",
-  "settings.discord.app_id_hint": "Lege im Discord-Entwicklerportal eine Anwendung an (ihr Name erscheint im Status, z. B. „SonosDesk“) und füge hier ihre Application ID ein:"
+  "settings.discord.enable_hint": "Zeigt Titel und Interpret des im Fenster gewählten Raums als „Hört …“ in der Discord-App auf diesem PC, nur während der Wiedergabe. Beta: Discord muss auf diesem PC laufen.",
+  "settings.discord.app_id": "Eigene Discord-Anwendung (optional)",
+  "settings.discord.app_id_hint": "Leer lassen, dann steht „SonosDesk“ im Status. Für einen anderen Namen eine eigene Anwendung anlegen und ihre Application ID eintragen:",
+  "settings.discord.beta": "Beta",
+  "settings.discord.image": "Bild",
+  "settings.discord.image.cover_logo": "Cover, Senderlogo klein",
+  "settings.discord.image.cover": "Cover",
+  "settings.discord.image.logo": "Senderlogo",
+  "settings.discord.image.none": "Kein Bild",
+  "settings.discord.show_station": "Sender bzw. Album anzeigen",
+  "settings.discord.show_time": "Laufzeit anzeigen (wenn die Songlänge bekannt ist)",
+  "settings.discord.link_hint": "Im Status steht der Songtitel. „SonosDesk“ erscheint nur beim Darüberfahren über das Bild und verlinkt auf die Projektseite."
 }
