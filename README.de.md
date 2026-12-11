@@ -49,6 +49,10 @@ lassen sich wie ein Sonos-Raum steuern.
 
 ## Versionshinweise
 
+### 0.2.3 – 11. Dezember 2026
+
+- Pioneer-Receiver: keine Zeitüberschreitungs-Meldung mehr, wenn ein Sender etwas verzögert startet
+
 ### 0.2.2 – 11. Dezember 2026
 
 - **Discord-Status (Beta, Windows)**: den aktuellen Song als *Hört …* in Discord zeigen, mit Cover oder Senderlogo
