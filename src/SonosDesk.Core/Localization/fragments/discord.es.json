@@ -12,8 +12,8 @@
   "settings.discord.image.none": "Sin imagen",
   "settings.discord.show_station": "Mostrar emisora o álbum",
   "settings.discord.show_time": "Mostrar tiempo (si se conoce la duración)",
-  "settings.discord.link_hint": "Sin emisora de radio, la línea de estado muestra el título. «SonosDesk» aparece –si está activado– solo al pasar el ratón sobre la imagen y enlaza a la página del proyecto.",
-  "settings.discord.show_sonosdesk": "Mostrar «SonosDesk» en la imagen (con enlace)",
+  "settings.discord.link_hint": "Sin emisora de radio, la línea de estado muestra el título.",
+  "settings.discord.show_sonosdesk": "Mostrar «SonosDesk» en Discord",
   "settings.discord.status": "Línea de estado",
   "settings.discord.status.title": "Título",
   "settings.discord.status.song": "Título de artista en emisora",
@@ -21,5 +21,6 @@
   "settings.discord.status.station": "Solo emisora",
   "discord.status.by": "{0} de {1}",
   "discord.status.at": "{0} en {1}",
-  "discord.status.on_sonos": "{0} en Sonos"
+  "discord.status.on_sonos": "{0} en Sonos",
+  "settings.discord.show_sonosdesk_hint": "Desactivado, «SonosDesk» no aparece en ningún sitio: en lugar de «Escuchando SonosDesk» se muestra la emisora o el artista, y la imagen no tiene enlace. Con «Sin imagen», Discord muestra el icono de la aplicación."
 }

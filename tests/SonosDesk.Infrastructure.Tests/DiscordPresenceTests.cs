@@ -261,6 +261,12 @@ public class DiscordPresenceTests
         Assert.Equal(Song.Cover, activity.ImageUrl);
         Assert.Null(activity.LargeText);
         Assert.Null(activity.LargeUrl);
+        Assert.Equal("Nancy Franck & Lorenz Büffel", activity.Name); // "Listening to <artist>", not SonosDesk
+        Assert.Equal("Radio Bollerwagen", DiscordPresenceService.ToActivity(Song with { Station = "Radio Bollerwagen" }, DateTimeOffset.UtcNow, new DiscordOptions(ShowSonosDesk: false)).Name);
+        Assert.Null(DiscordPresenceService.ToActivity(Song, DateTimeOffset.UtcNow).Name);
+
+        var json = JsonDocument.Parse(DiscordIpcClient.BuildSetActivity(1, activity, "n")).RootElement;
+        Assert.Equal("Nancy Franck & Lorenz Büffel", json.GetProperty("args").GetProperty("activity").GetProperty("name").GetString());
     }
 
     [Fact]

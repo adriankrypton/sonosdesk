@@ -137,6 +137,8 @@
                             <CheckBox Margin="0,8,0,0" IsChecked="{Binding DiscordShowStation}" Content="{l:T settings.discord.show_station}" />
                             <CheckBox Margin="0,8,0,0" IsChecked="{Binding DiscordShowTime}" Content="{l:T settings.discord.show_time}" />
                             <CheckBox Margin="0,8,0,0" IsChecked="{Binding DiscordShowSonosDesk}" Content="{l:T settings.discord.show_sonosdesk}" />
+                            <TextBlock Style="{StaticResource SettingHintStyle}" Margin="28,2,0,0"
+                                       Text="{l:T settings.discord.show_sonosdesk_hint}" />
                             <TextBlock Style="{StaticResource SettingHintStyle}" Margin="0,8,0,0"
                                        Text="{l:T settings.discord.link_hint}" />
                         </StackPanel>

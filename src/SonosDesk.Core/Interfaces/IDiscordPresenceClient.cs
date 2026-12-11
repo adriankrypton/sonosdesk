@@ -15,6 +15,9 @@ public sealed record DiscordActivity(
     public Uri? SmallImageUrl { get; init; }
 
     public string? SmallText { get; init; }
+
+    // Replaces the application's name ("Listening to SonosDesk"); null keeps it.
+    public string? Name { get; init; }
 }
 
 // Talks to the Discord desktop app on this computer (local IPC, no internet).

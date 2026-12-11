@@ -159,6 +159,8 @@ public sealed class DiscordPresenceService : IDisposable
             LargeUrl = large is null || !options.ShowSonosDesk ? null : ProjectUrl,
             SmallImageUrl = small,
             SmallText = small is null ? null : context,
+            // Without SonosDesk, Discord's "Listening to ..." names the station or the artist instead.
+            Name = options.ShowSonosDesk ? null : Fit(now.Station) ?? Fit(now.Artist) ?? Fit(now.Title),
         };
     }
 
@@ -196,6 +198,7 @@ public sealed class DiscordPresenceService : IDisposable
             && a.ImageUrl == b.ImageUrl
             && a.SmallImageUrl == b.SmallImageUrl
             && a.SmallText == b.SmallText
+            && a.Name == b.Name
             && Near(a.Start, b.Start)
             && Near(a.End, b.End);
     }
