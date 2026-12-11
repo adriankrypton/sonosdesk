@@ -5,6 +5,14 @@ The section of a version is used as the text of its GitHub release.
 
 ## [Unreleased]
 
+## [0.2.3] – 2026-12-11
+
+### Fixed
+- **Playing on a Pioneer receiver:** starting a station on the receiver showed *Timeout connecting to …* although
+  it started playing a moment later. The receiver needs several seconds to switch to the network input before it
+  answers. A late answer is no longer an error – what counts is that the receiver fetches the stream – and an
+  error shown for the receiver disappears as soon as it plays.
+
 ## [0.2.2] – 2026-12-11
 
 ### Added

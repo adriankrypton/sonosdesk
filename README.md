@@ -49,6 +49,10 @@ controlled like a Sonos room, too.
 
 ## Release notes
 
+### 0.2.3 – 11 December 2026
+
+- Pioneer receivers: no more timeout message when a station starts playing a moment late
+
 ### 0.2.2 – 11 December 2026
 
 - **Discord status (beta, Windows)**: show the current song as *Listening to …* in Discord, with cover or station logo
