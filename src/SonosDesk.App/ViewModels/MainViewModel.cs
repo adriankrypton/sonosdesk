@@ -122,7 +122,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     // The Discord status follows the room shown in the window, and only while it plays.
     private static NowListening? ListeningIn(GroupViewModel? group)
     {
-        if (group is not { IsPlaying: true, DisplayTitle: { Length: > 0 } title })
+        if (group is not { IsPlaying: true, DisplayTitle: { } title } || string.IsNullOrWhiteSpace(title))
         {
             return null;
         }

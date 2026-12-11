@@ -30,7 +30,7 @@ public static class ReceiverEndpoints
     private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(10);
 
     // Power-on, stream check and buffering can take a moment.
-    private static readonly TimeSpan PlayTimeout = TimeSpan.FromSeconds(45);
+    private static readonly TimeSpan PlayTimeout = TimeSpan.FromSeconds(60);
 
     public static void MapReceiverEndpoints(this WebApplication app)
     {

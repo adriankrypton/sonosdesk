@@ -191,6 +191,32 @@ public class DiscordPresenceTests
     }
 
     [Fact]
+    public async Task TurningOffAfterARefusedUpdateStillClearsTheStatus()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var client = new RecordingClient();
+        var configuration = new FakeConfiguration(new AppSettings { DiscordPresence = true });
+        using var service = new DiscordPresenceService(client, configuration, time);
+
+        service.Update(Song);
+        await client.WaitForAsync(1);
+
+        client.Refuse = true; // Discord rejects the next song, the first one stays visible
+        time.Advance(DiscordPresenceService.MinInterval);
+        service.Update(Song with { Title = "Second" });
+        await client.WaitForAsync(2);
+
+        client.Refuse = false;
+        configuration.Current = configuration.Current with { DiscordPresence = false };
+        time.Advance(DiscordPresenceService.MinInterval);
+        service.Update(Song with { Title = "Second" });
+        await client.WaitForAsync(3);
+
+        Assert.Null(client.Calls[2].Activity);
+        Assert.Equal(DiscordPresenceService.DefaultApplicationId, client.Calls[2].App);
+    }
+
+    [Fact]
     public void PositionTickingAlongIsNotAChange()
     {
         var now = DateTimeOffset.UtcNow;
@@ -204,6 +230,8 @@ public class DiscordPresenceTests
     {
         public List<(string App, DiscordActivity? Activity)> Calls { get; } = [];
 
+        public bool Refuse { get; set; }
+
         public Task<bool> SetActivityAsync(string applicationId, DiscordActivity? activity, CancellationToken cancellationToken = default)
         {
             lock (Calls)
@@ -211,7 +239,7 @@ public class DiscordPresenceTests
                 Calls.Add((applicationId, activity));
             }
 
-            return Task.FromResult(true);
+            return Task.FromResult(!Refuse);
         }
 
         public async Task WaitForAsync(int count)

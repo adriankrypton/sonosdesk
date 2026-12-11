@@ -233,6 +233,19 @@ public class PioneerClientTests
     }
 
     [Fact]
+    public async Task Refused_play_after_a_late_answer_reports_the_refusal()
+    {
+        var (client, soap, relay) = Create(new FakeReceiverDevice());
+        soap.Handlers["SetAVTransportURI"] = _ => throw new SonosException(SonosErrorKind.Timeout, "slow");
+        soap.Handlers["Play"] = _ => throw new SonosException(SonosErrorKind.DeviceRejected, "refused");
+        relay.ClientConnects = false;
+
+        var error = await Assert.ThrowsAsync<SonosException>(() => client.PlayStreamAsync(Receiver, new Uri("http://radio.example/live"), "1LIVE"));
+
+        Assert.Equal(SonosErrorKind.DeviceRejected, error.Kind);
+    }
+
+    [Fact]
     public async Task Receiver_in_standby_is_switched_on_before_playing()
     {
         var device = new FakeReceiverDevice { IsOn = false };

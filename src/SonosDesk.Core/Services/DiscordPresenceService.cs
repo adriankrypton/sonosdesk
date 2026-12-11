@@ -37,6 +37,8 @@ public sealed class DiscordPresenceService : IDisposable
     private DiscordActivity? _sent;
     private string? _sentApp;
     private bool _hasSent;
+    // The app whose status may still be visible in Discord, even after a refused update.
+    private string? _visibleApp;
     private DateTimeOffset _lastSend = DateTimeOffset.MinValue;
     private ITimer? _pending;
     private bool _sending;
@@ -240,12 +242,29 @@ public sealed class DiscordPresenceService : IDisposable
             try
             {
                 // Turning the feature off (or a new app id) clears the status of the old app first.
-                if (_hasSent && _sentApp is not null && !SameApp(_sentApp, app))
+                string? stale;
+                lock (_gate)
                 {
-                    await _client.SetActivityAsync(_sentApp, null).ConfigureAwait(false);
+                    stale = _visibleApp is not null && !SameApp(_visibleApp, app) ? _visibleApp : null;
+                }
+
+                if (stale is not null && await _client.SetActivityAsync(stale, null).ConfigureAwait(false))
+                {
+                    lock (_gate)
+                    {
+                        _visibleApp = null;
+                    }
                 }
 
                 ok = app is null || await _client.SetActivityAsync(app, activity).ConfigureAwait(false);
+                if (app is not null && activity is not null)
+                {
+                    lock (_gate)
+                    {
+                        // Shown, or possibly still showing the previous status if refused.
+                        _visibleApp = app;
+                    }
+                }
             }
             catch (Exception)
             {
@@ -259,6 +278,7 @@ public sealed class DiscordPresenceService : IDisposable
                     _sent = activity;
                     _sentApp = app;
                     _hasSent = true;
+                    _visibleApp = activity is null ? null : app;
                     _failedAt = null;
                 }
                 else
@@ -288,7 +308,7 @@ public sealed class DiscordPresenceService : IDisposable
             _disposed = true;
             _pending?.Dispose();
             _pending = null;
-            app = _hasSent ? _sentApp : null;
+            app = _visibleApp;
         }
 
         if (app is not null)
