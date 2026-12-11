@@ -392,12 +392,13 @@ public sealed partial class ReceiverViewModel : ViewModelBase, IDisposable
     public async Task PlayStationAsync(RadioStation station)
     {
         _playError = null;
+        _playErrorStation = station.Name;
         IsBuffering = true;
         LastStation = station;
         try
         {
             // Power-on, stream check and buffering can take a moment.
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
             await _client.PlayStreamAsync(Config, station.StreamUrl, station.Name, timeout.Token);
         }
         catch (SonosException ex)
@@ -462,6 +463,12 @@ public sealed partial class ReceiverViewModel : ViewModelBase, IDisposable
     }
 
     private string? _playError;
+    private string? _playErrorStation;
+
+    // The error is dismissed only once the station that failed plays, not the one that was playing before.
+    private bool IsAttemptedStation(string? playing) =>
+        playing is not null && _playErrorStation is not null
+        && string.Equals(Branding.StripVia(_playErrorStation), playing, StringComparison.Ordinal);
 
     private void Apply(ReceiverStatus status)
     {
@@ -488,7 +495,7 @@ public sealed partial class ReceiverViewModel : ViewModelBase, IDisposable
             var code => _inputs.FirstOrDefault(i => i.Code == code)?.Name ?? PioneerProtocol.DefaultInputName(code),
         };
         IsPlaying = _client.IsPlayingRelayStream(Config, status);
-        if (IsPlaying && _playError is not null)
+        if (IsPlaying && _playError is not null && IsAttemptedStation(_client.CurrentStationName(Config)))
         {
             // The receiver answered late but plays after all: the error no longer applies.
             Notifier.DismissIf(_playError);

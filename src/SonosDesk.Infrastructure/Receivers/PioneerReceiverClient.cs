@@ -380,8 +380,9 @@ public sealed class PioneerReceiverClient : IReceiverClient, IDisposable
         }
         catch (SonosException ex) when (ex.Kind == SonosErrorKind.Timeout || slow is not null)
         {
-            _logger.LogInformation("{Receiver} answered Play late or not at all: {Message}", receiver.Name, ex.Message);
-            slow ??= ex;
+            // After a slow SetAVTransportURI, Play may be refused while the receiver is still switching.
+            _logger.LogInformation("{Receiver} answered Play late or refused it: {Message}", receiver.Name, ex.Message);
+            slow = ex.Kind == SonosErrorKind.Timeout ? slow ?? ex : ex;
         }
 
         if (_streams.TryGetValue(receiver.Host, out var previous) && previous.Url != registration.Url)
@@ -394,7 +395,7 @@ public sealed class PioneerReceiverClient : IReceiverClient, IDisposable
         {
             if (slow is not null)
             {
-                throw slow; // it never answered in time and never came for the stream
+                throw slow; // never came for the stream: report the most telling error
             }
 
             // Usually the firewall (or macOS local network privacy) blocks the receiver's connection to SonosDesk.
