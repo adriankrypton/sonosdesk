@@ -670,7 +670,7 @@
   "settings.control_api.status_signed_out": "Nie zalogowano.",
   "settings.discarded": "Odrzucono zmiany.",
   "settings.discord.app_id": "Własna aplikacja Discord (opcjonalnie)",
-  "settings.discord.app_id_hint": "Pozostaw puste, aby w statusie było „SonosDesk”. Aby użyć innej nazwy, utwórz własną aplikację i wpisz jej Application ID:",
+  "settings.discord.app_id_hint": "Pozostaw puste, aby użyć aplikacji SonosDesk. Aby użyć innej nazwy, utwórz własną aplikację i wpisz jej Application ID:",
   "settings.discord.beta": "Beta",
   "settings.discord.enable": "Pokazuj w statusie Discorda, co gra",
   "settings.discord.enable_hint": "Pokazuje tytuł i wykonawcę pokoju wybranego w oknie jako „Słucha …” w aplikacji Discord na tym komputerze, tylko podczas odtwarzania. Beta: Discord musi działać na tym komputerze.",

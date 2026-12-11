@@ -58,8 +58,8 @@ Anthropic) als Co-Autor: Ich bestimme, was sie können und wie sie sich anfühle
 ### 0.2.2 – 11. Dezember 2026
 
 - **Discord-Status (Beta, Windows)**: den aktuellen Song als *Hört …* in Discord zeigen, mit Cover oder Senderlogo
-- Cover auch bei Sendern, die den Interpreten in Großbuchstaben senden; Senderlogos mit `http://`-Adresse laden wieder
-- Pioneer-Receiver: keine Zeitüberschreitungs-Meldung bei verzögertem Start; *Beenden* beendet die App immer
+- Cover auch bei Interpreten in Großbuchstaben und für lokale Songs (zuerst der Store deines Landes); Senderlogos mit `http://`-Adresse
+- Favoriten-Kacheln in *Jetzt läuft* spielen im angezeigten Raum; Pioneer-Receiver: keine Zeitüberschreitungs-Meldung bei verzögertem Start; *Beenden* beendet die App immer
 
 ### 0.2.1 – 29. November 2026
 

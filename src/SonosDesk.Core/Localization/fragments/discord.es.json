@@ -3,7 +3,7 @@
   "settings.discord.enable": "Mostrar en el estado de Discord lo que suena",
   "settings.discord.enable_hint": "Muestra título y artista de la sala seleccionada en la ventana como «Escuchando …» en la app de Discord de este PC, solo durante la reproducción. Beta: Discord debe estar abierto en este PC.",
   "settings.discord.app_id": "Aplicación de Discord propia (opcional)",
-  "settings.discord.app_id_hint": "Déjalo vacío para mostrar «SonosDesk» en el estado. Para otro nombre, crea tu propia aplicación e introduce su Application ID:",
+  "settings.discord.app_id_hint": "Déjalo vacío para usar la aplicación de SonosDesk. Para otro nombre, crea tu propia aplicación e introduce su Application ID:",
   "settings.discord.beta": "Beta",
   "settings.discord.image": "Imagen",
   "settings.discord.image.cover_logo": "Carátula, logo de la emisora pequeño",

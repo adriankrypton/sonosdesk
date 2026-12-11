@@ -41,6 +41,7 @@ public partial class App : Application
 
         var paths = new AppPaths();
         var fileLogger = new FileLoggerProvider(paths.LogDirectory);
+        _fileLogger = fileLogger;
         var bootstrapLoggerFactory = LoggerFactory.Create(b => b.AddProvider(fileLogger));
         var configuration = new JsonConfigurationService(paths, TimeProvider.System, bootstrapLoggerFactory.CreateLogger<JsonConfigurationService>());
 
@@ -212,6 +213,7 @@ public partial class App : Application
         new Thread(() =>
         {
             Thread.Sleep(ShutdownLimit);
+            _fileLogger?.Dispose(); // write the last lines before the hard exit
             Environment.Exit(0);
         })
         { IsBackground = true, Name = "SonosDesk shutdown watchdog" }.Start();
@@ -255,9 +257,11 @@ public partial class App : Application
         }
         finally
         {
+            _fileLogger?.Dispose(); // the log is written in the background; flush it before the process ends
             Shutdown();
         }
     }
 
     private static readonly TimeSpan ShutdownLimit = TimeSpan.FromSeconds(10);
+    private static FileLoggerProvider? _fileLogger;
 }

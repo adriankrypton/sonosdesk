@@ -30,7 +30,7 @@ public static class ReceiverEndpoints
     private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(10);
 
     // Power-on, stream check and buffering can take a moment.
-    private static readonly TimeSpan PlayTimeout = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan PlayTimeout = TimeSpan.FromSeconds(85); // below the 90 s of the Electron proxy
 
     public static void MapReceiverEndpoints(this WebApplication app)
     {

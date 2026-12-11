@@ -398,7 +398,7 @@ public sealed partial class ReceiverViewModel : ViewModelBase, IDisposable
         try
         {
             // Power-on, stream check and buffering can take a moment.
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(85));
             await _client.PlayStreamAsync(Config, station.StreamUrl, station.Name, timeout.Token);
         }
         catch (SonosException ex)

@@ -3,7 +3,7 @@
   "settings.discord.enable": "Im Discord-Status zeigen, was gerade läuft",
   "settings.discord.enable_hint": "Zeigt Titel und Interpret des im Fenster gewählten Raums als „Hört …“ in der Discord-App auf diesem PC, nur während der Wiedergabe. Beta: Discord muss auf diesem PC laufen.",
   "settings.discord.app_id": "Eigene Discord-Anwendung (optional)",
-  "settings.discord.app_id_hint": "Leer lassen, dann steht „SonosDesk“ im Status. Für einen anderen Namen eine eigene Anwendung anlegen und ihre Application ID eintragen:",
+  "settings.discord.app_id_hint": "Leer lassen, dann wird die SonosDesk-Anwendung verwendet. Für einen anderen Namen eine eigene Anwendung anlegen und ihre Application ID eintragen:",
   "settings.discord.beta": "Beta",
   "settings.discord.image": "Bild",
   "settings.discord.image.cover_logo": "Cover, Senderlogo klein",

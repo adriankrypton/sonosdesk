@@ -3,7 +3,7 @@
   "settings.discord.enable": "Laat in je Discord-status zien wat er speelt",
   "settings.discord.enable_hint": "Toont titel en artiest van de in het venster gekozen ruimte als ‘Luistert naar …’ in de Discord-app op deze pc, alleen tijdens het afspelen. Bèta: Discord moet op deze pc draaien.",
   "settings.discord.app_id": "Eigen Discord-applicatie (optioneel)",
-  "settings.discord.app_id_hint": "Leeg laten om ‘SonosDesk’ in de status te tonen. Voor een andere naam maak je een eigen applicatie aan en vul je de Application ID in:",
+  "settings.discord.app_id_hint": "Leeg laten om de SonosDesk-applicatie te gebruiken. Voor een andere naam maak je een eigen applicatie aan en vul je de Application ID in:",
   "settings.discord.beta": "Bèta",
   "settings.discord.image": "Afbeelding",
   "settings.discord.image.cover_logo": "Hoes, klein zenderlogo",
