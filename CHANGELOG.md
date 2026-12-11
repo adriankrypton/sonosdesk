@@ -5,14 +5,6 @@ The section of a version is used as the text of its GitHub release.
 
 ## [Unreleased]
 
-## [0.2.3] – 2026-12-11
-
-### Fixed
-- **Playing on a Pioneer receiver:** starting a station on the receiver showed *Timeout connecting to …* although
-  it started playing a moment later. The receiver needs several seconds to switch to the network input before it
-  answers. A late answer is no longer an error – what counts is that the receiver fetches the stream – and an
-  error shown for the receiver disappears as soon as it plays.
-
 ## [0.2.2] – 2026-12-11
 
 ### Added
@@ -27,6 +19,12 @@ The section of a version is used as the text of its GitHub release.
   the names were only split in lower case. Covers are now found for them too.
 - **Missing station logos:** many station logos are listed with a plain `http://` address and were blocked. They
   are now loaded over HTTPS. Blocked image addresses no longer fill the log with warnings.
+- **Playing on a Pioneer receiver:** starting a station on the receiver showed *Timeout connecting to …* although
+  it started playing a moment later. The receiver needs several seconds to switch to the network input before it
+  answers. A late answer is no longer an error – what counts is that the receiver fetches the stream – and an
+  error shown for the receiver disappears as soon as that station plays.
+- **Exit really exits (Windows):** after *Exit* in the tray menu, SonosDesk could keep running in the background
+  without a window. Cleaning up now has a time limit, and the process always ends.
 
 ## [0.2.1] – 2026-11-29
 

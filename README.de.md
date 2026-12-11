@@ -29,6 +29,12 @@ Lautstärke ändern, Räume gruppieren und Radiosender starten – im App-Fenste
 Infobereich (Windows) bzw. in der Menüleiste (Mac)**, ohne zum Handy zu greifen. Auch Pioneer-AV-Receiver
 lassen sich wie ein Sonos-Raum steuern.
 
+### Warum SonosDesk
+
+Ich habe SonosDesk gebaut, weil ich mehr Funktionen wollte, als die Standard-Sonos-App bietet – und in meiner
+eigenen App kann ich meinen Ideen freien Lauf lassen. Entstanden ist sie zusammen mit Claude (der KI von
+Anthropic) als Co-Autor: Ich bestimme, was sie können und wie sie sich anfühlen soll, Claude hilft beim Bauen.
+
 > SonosDesk ist ein unabhängiges Community-Projekt und steht in keiner Verbindung zu Sonos, Inc.; es wird
 > von Sonos weder unterstützt noch empfohlen. „Sonos“ ist eine Marke von Sonos, Inc.
 
@@ -49,14 +55,11 @@ lassen sich wie ein Sonos-Raum steuern.
 
 ## Versionshinweise
 
-### 0.2.3 – 11. Dezember 2026
-
-- Pioneer-Receiver: keine Zeitüberschreitungs-Meldung mehr, wenn ein Sender etwas verzögert startet
-
 ### 0.2.2 – 11. Dezember 2026
 
 - **Discord-Status (Beta, Windows)**: den aktuellen Song als *Hört …* in Discord zeigen, mit Cover oder Senderlogo
 - Cover auch bei Sendern, die den Interpreten in Großbuchstaben senden; Senderlogos mit `http://`-Adresse laden wieder
+- Pioneer-Receiver: keine Zeitüberschreitungs-Meldung bei verzögertem Start; *Beenden* beendet die App immer
 
 ### 0.2.1 – 29. November 2026
 

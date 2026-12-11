@@ -208,29 +208,56 @@ public partial class App : Application
         _shutdownStarted = true;
         _logger?.LogInformation("Shutting down");
 
-        _hotkeys?.Dispose();
-        _tray?.Dispose();
-
-        if (_services is not null)
+        // Whatever hangs while cleaning up (a stream, a device that does not answer), Exit must end the process.
+        new Thread(() =>
         {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(4));
-            try
-            {
-                var stopTasks = Task.WhenAll(
-                    _services.GetRequiredService<AutomationScheduler>().DisposeAsync().AsTask(),
-                    _services.GetRequiredService<ISonosStateService>().StopAsync(),
-                    _services.GetRequiredService<ISonosDiscoveryService>().StopAsync());
-                await stopTasks.WaitAsync(timeout.Token);
-            }
-            catch (Exception ex) when (ex is OperationCanceledException or TimeoutException)
-            {
-                _logger?.LogWarning("Background services did not stop in time");
-            }
+            Thread.Sleep(ShutdownLimit);
+            Environment.Exit(0);
+        })
+        { IsBackground = true, Name = "SonosDesk shutdown watchdog" }.Start();
 
-            _services.GetService<MainViewModel>()?.Dispose();
-            await _services.DisposeAsync();
+        try
+        {
+            _hotkeys?.Dispose();
+            _tray?.Dispose();
+
+            if (_services is not null)
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+                try
+                {
+                    var stopTasks = Task.WhenAll(
+                        _services.GetRequiredService<AutomationScheduler>().DisposeAsync().AsTask(),
+                        _services.GetRequiredService<ISonosStateService>().StopAsync(),
+                        _services.GetRequiredService<ISonosDiscoveryService>().StopAsync());
+                    await stopTasks.WaitAsync(timeout.Token);
+                }
+                catch (Exception ex) when (ex is OperationCanceledException or TimeoutException)
+                {
+                    _logger?.LogWarning("Background services did not stop in time");
+                }
+
+                _services.GetService<MainViewModel>()?.Dispose();
+                _logger?.LogInformation("Releasing services");
+                try
+                {
+                    await _services.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
+                }
+                catch (TimeoutException)
+                {
+                    // The logger may already be gone; the watchdog and Shutdown below still end the process.
+                }
+            }
         }
-
-        Shutdown();
+        catch (Exception ex)
+        {
+            _logger?.LogError(ex, "Error while shutting down");
+        }
+        finally
+        {
+            Shutdown();
+        }
     }
+
+    private static readonly TimeSpan ShutdownLimit = TimeSpan.FromSeconds(10);
 }

@@ -29,6 +29,12 @@ group rooms and start radio stations – from the app window **or directly from 
 (Windows) or the menu bar (Mac)**, without picking up your phone. Pioneer AV receivers can be
 controlled like a Sonos room, too.
 
+### Why SonosDesk
+
+I built SonosDesk because I wanted more than the standard Sonos app offers – and in my own app I can give my
+ideas free rein. It is written together with Claude (Anthropic's AI) as co-author: I decide what it should do and
+how it should feel, Claude helps to build it.
+
 > SonosDesk is an independent community project. It is not affiliated with, endorsed or supported by
 > Sonos, Inc. "Sonos" is a trademark of Sonos, Inc.
 
@@ -49,14 +55,11 @@ controlled like a Sonos room, too.
 
 ## Release notes
 
-### 0.2.3 – 11 December 2026
-
-- Pioneer receivers: no more timeout message when a station starts playing a moment late
-
 ### 0.2.2 – 11 December 2026
 
 - **Discord status (beta, Windows)**: show the current song as *Listening to …* in Discord, with cover or station logo
 - Covers are found for stations that send the artist in capitals; station logos with `http://` addresses load again
+- Pioneer receivers: no timeout message when a station starts a moment late; *Exit* always ends the app
 
 ### 0.2.1 – 29 November 2026
 
