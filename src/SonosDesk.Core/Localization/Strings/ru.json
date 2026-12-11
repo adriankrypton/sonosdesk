@@ -670,7 +670,7 @@
   "settings.control_api.status_signed_out": "Вход не выполнен.",
   "settings.discarded": "Изменения отменены.",
   "settings.discord.app_id": "Своё приложение Discord (необязательно)",
-  "settings.discord.app_id_hint": "Оставьте пустым, чтобы в статусе было «SonosDesk». Для другого имени создайте своё приложение и введите его Application ID:",
+  "settings.discord.app_id_hint": "Оставьте пустым, чтобы использовать приложение SonosDesk. Для другого имени создайте своё приложение и введите его Application ID:",
   "settings.discord.beta": "Бета",
   "settings.discord.enable": "Показывать в статусе Discord, что играет",
   "settings.discord.enable_hint": "Показывает название и исполнителя комнаты, выбранной в окне, как «Слушает …» в приложении Discord на этом ПК, только во время воспроизведения. Бета: Discord должен быть запущен на этом ПК.",

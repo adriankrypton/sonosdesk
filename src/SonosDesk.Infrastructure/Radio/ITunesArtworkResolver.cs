@@ -124,7 +124,9 @@ public sealed class ITunesArtworkResolver(
             if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > MaxResponseBytes)
             {
                 logger.LogDebug("Cover lookup: HTTP {Status}", (int)response.StatusCode);
-                return (null, !response.IsSuccessStatusCode); // e.g. 403/429/5xx: ask again next time
+                // 429/5xx: ask again next time. Other answers (400 for a country without a store) move on to the next store.
+                var status = (int)response.StatusCode;
+                return (null, status == 429 || status >= 500);
             }
 
             await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);

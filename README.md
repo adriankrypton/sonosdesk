@@ -58,8 +58,8 @@ how it should feel, Claude helps to build it.
 ### 0.2.2 – 11 December 2026
 
 - **Discord status (beta, Windows)**: show the current song as *Listening to …* in Discord, with cover or station logo
-- Covers are found for stations that send the artist in capitals; station logos with `http://` addresses load again
-- Pioneer receivers: no timeout message when a station starts a moment late; *Exit* always ends the app
+- Covers for artists in capitals and for local songs (your country's store first); station logos listed with `http://` addresses
+- Favorite tiles in *Now playing* play on the room shown; Pioneer receivers: no timeout message when a station starts late; *Exit* always ends the app
 
 ### 0.2.1 – 29 November 2026
 

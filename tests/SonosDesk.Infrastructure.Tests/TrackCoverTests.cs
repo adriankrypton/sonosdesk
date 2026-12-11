@@ -160,6 +160,18 @@ public class TrackCoverTests
     }
 
     [Fact]
+    public async Task CountryWithoutAStoreFallsBackToTheUsStore()
+    {
+        var handler = new FakeHttpHandler(request => request.RequestUri!.Query.Contains("country=AQ", StringComparison.Ordinal)
+            ? new HttpResponseMessage(HttpStatusCode.BadRequest)
+            : FakeHttpHandler.Text(Results, HttpStatusCode.OK, "application/json"));
+        var resolver = new ITunesArtworkResolver(new HttpClient(handler), new FakeTimeProvider(), NullLogger<ITunesArtworkResolver>.Instance, () => "AQ");
+
+        Assert.NotNull(await resolver.FindArtworkAsync("Alok", "The Heat"));
+        Assert.Equal(2, handler.Requests.Count);
+    }
+
+    [Fact]
     public async Task PeekRaisesCoverFoundOnceTheLookupFinishes()
     {
         var release = new TaskCompletionSource();

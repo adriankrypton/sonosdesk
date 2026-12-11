@@ -1,5 +1,6 @@
 using SonosDesk.Core.Localization;
 using SonosDesk.Core.Models;
+using SonosDesk.Core.Services;
 
 namespace SonosDesk.Core.Settings;
 
@@ -33,7 +34,7 @@ public static class SettingsNormalizer
             DefaultRoom = TrimToNull(settings.DefaultRoom),
             ActiveRoom = TrimToNull(settings.ActiveRoom),
             DiscordImage = Enum.IsDefined(settings.DiscordImage) ? settings.DiscordImage : DiscordImage.CoverWithLogo,
-            DiscordApplicationId = TrimToNull(settings.DiscordApplicationId) is { } discordId && discordId.Length <= 32 ? discordId : null,
+            DiscordApplicationId = TrimToNull(settings.DiscordApplicationId) is { } discordId && DiscordPresenceService.IsValidApplicationId(discordId) ? discordId : null,
             ActiveReceiverId = receivers.Any(r => r.Id == settings.ActiveReceiverId) ? settings.ActiveReceiverId : null,
             ManualPlayerAddresses = (settings.ManualPlayerAddresses ?? [])
                 .Select(TrimToNull)

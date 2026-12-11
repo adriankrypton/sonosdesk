@@ -3,7 +3,7 @@
   "settings.discord.enable": "Afficher la lecture en cours dans le statut Discord",
   "settings.discord.enable_hint": "Affiche le titre et l'artiste de la pièce sélectionnée dans la fenêtre comme « Écoute … » dans l'application Discord de ce PC, uniquement pendant la lecture. Bêta : Discord doit être lancé sur ce PC.",
   "settings.discord.app_id": "Application Discord personnelle (facultatif)",
-  "settings.discord.app_id_hint": "Laissez vide pour afficher « SonosDesk » dans le statut. Pour un autre nom, créez votre propre application et saisissez son Application ID :",
+  "settings.discord.app_id_hint": "Laissez vide pour utiliser l'application SonosDesk. Pour un autre nom, créez votre propre application et saisissez son Application ID :",
   "settings.discord.beta": "Bêta",
   "settings.discord.image": "Image",
   "settings.discord.image.cover_logo": "Pochette, petit logo de la station",

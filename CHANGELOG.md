@@ -18,7 +18,7 @@ The section of a version is used as the text of its GitHub release.
 - **Covers for artists in capitals:** stations that send the artist in capitals ("A UND B") got no cover, because
   the names were only split in lower case. Covers are now found for them too.
 - **Covers for local songs:** the cover search only asked Apple's US store, which lacks many local songs such as
-  German party hits. It now asks the store of your country first (from the radio country or the Windows region)
+  German party hits. It now asks the store of your country first (from the radio country or the region of your computer)
   and the US store only when nothing matches there.
 - **Missing station logos:** many station logos are listed with a plain `http://` address and were blocked. They
   are now loaded over HTTPS. Blocked image addresses no longer fill the log with warnings.
