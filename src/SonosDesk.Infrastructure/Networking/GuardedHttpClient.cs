@@ -37,9 +37,17 @@ public sealed class GuardedHttpClient : IGuardedHttpClient, IDisposable
     private readonly TimeSpan _timeout;
     private readonly ILogger _logger;
     private readonly bool _disposeInvoker;
+    private readonly LogLevel _blockedLevel;
 
-    public GuardedHttpClient(HttpMessageHandler handler, Func<Uri, string?> validateUrl, TimeSpan timeout, ILogger logger, bool disposeHandler = true)
+    public GuardedHttpClient(
+        HttpMessageHandler handler,
+        Func<Uri, string?> validateUrl,
+        TimeSpan timeout,
+        ILogger logger,
+        bool disposeHandler = true,
+        LogLevel blockedLevel = LogLevel.Warning)
     {
+        _blockedLevel = blockedLevel;
         _invoker = new HttpMessageInvoker(handler, disposeHandler);
         _validateUrl = validateUrl;
         _timeout = timeout;
@@ -57,7 +65,9 @@ public sealed class GuardedHttpClient : IGuardedHttpClient, IDisposable
         CreateHandler(NetworkAddressPolicy.IsAllowedForArtwork, useProxy: false),
         DeviceUrlValidator.ValidateArtworkUrl,
         TimeSpan.FromSeconds(8),
-        logger);
+        logger,
+        // Artwork URLs come from station directories and websites; a blocked one is expected, not a warning.
+        blockedLevel: LogLevel.Debug);
 
     public static SocketsHttpHandler CreateHandler(Func<IPAddress, bool> isAddressAllowed, bool useProxy) => new()
     {
@@ -148,7 +158,7 @@ public sealed class GuardedHttpClient : IGuardedHttpClient, IDisposable
             if (_validateUrl(current) is { } reason)
             {
                 request.Dispose();
-                _logger.LogWarning("Blocked request to {Url}: {Reason}", Redact(current), reason);
+                _logger.Log(_blockedLevel, "Blocked request to {Url}: {Reason}", Redact(current), reason);
                 throw new SonosException(SonosErrorKind.Rejected, L.F("infra.http.blocked", current.Host, reason));
             }
 

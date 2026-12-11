@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using SonosDesk.Core.Interfaces;
@@ -192,10 +193,13 @@ public sealed class ITunesArtworkResolver(HttpClient http, TimeProvider time, IL
         return text.Trim();
     }
 
+    // Stations often send the artist in capitals ("A UND B"), so the separators ignore case.
+    private static readonly Regex ArtistSeparators = new(
+        @"\s+(?:&|\+|x|feat\.?|ft\.?|featuring|vs\.?|und|and|with|mit)\s+|\s*[,/;]\s*",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     internal static IEnumerable<string> SplitArtists(string artist) =>
-        (artist ?? string.Empty).Split(
-            [" & ", " x ", " X ", ", ", " feat. ", " feat ", " ft. ", " ft ", " featuring ", " vs. ", " vs ", " und ", " and ", "/"],
-            StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        ArtistSeparators.Split(artist ?? string.Empty).Select(a => a.Trim()).Where(a => a.Length > 0);
 
     private static string FirstArtist(string artist) => SplitArtists(artist).FirstOrDefault() ?? artist.Trim();
 

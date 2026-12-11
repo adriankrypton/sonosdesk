@@ -16,6 +16,7 @@ public sealed class AlbumArtService(IGuardedHttpClient http, ILogger<AlbumArtSer
     public async Task<byte[]?> GetAlbumArtAsync(Uri artUri, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(artUri);
+        artUri = PreferHttps(artUri);
         var key = artUri.AbsoluteUri;
         lock (_gate)
         {
@@ -63,6 +64,18 @@ public sealed class AlbumArtService(IGuardedHttpClient http, ILogger<AlbumArtSer
                 _index.Remove(last.Value.Key);
             }
         }
+    }
+
+    // Many station logos are listed as http:// on public sites. Those are only allowed over HTTPS,
+    // and nearly every site serves the same file there, so ask for it that way instead of giving up.
+    internal static Uri PreferHttps(Uri uri)
+    {
+        if (!uri.IsAbsoluteUri || uri.Scheme != Uri.UriSchemeHttp || uri.HostNameType != UriHostNameType.Dns || !uri.IsDefaultPort)
+        {
+            return uri;
+        }
+
+        return new UriBuilder(uri) { Scheme = Uri.UriSchemeHttps, Port = -1 }.Uri;
     }
 
     internal static bool LooksLikeImage(GuardedHttpResponse response)
