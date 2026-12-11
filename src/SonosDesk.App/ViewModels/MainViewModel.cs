@@ -131,7 +131,8 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             title,
             group.DisplayArtist,
             group.IsRadio ? group.StationName : group.Album,
-            group.ShareableArt,
+            group.ShareableCover,
+            group.ShareableLogo,
             group.IsRadio ? null : group.Position,
             group.IsRadio ? null : group.Duration);
     }

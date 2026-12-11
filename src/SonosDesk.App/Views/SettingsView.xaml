@@ -104,17 +104,42 @@
                 <!-- Discord (beta) -->
                 <Border Style="{StaticResource CardStyle}">
                     <StackPanel>
-                        <TextBlock Text="{l:T settings.discord.title}" Style="{StaticResource SectionHeaderStyle}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <TextBlock Text="{l:T settings.discord.title}" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
+                            <Border Margin="8,0,0,0" Padding="6,1" CornerRadius="4" VerticalAlignment="Center"
+                                    Background="{DynamicResource SystemFillColorCautionBackgroundBrush}">
+                                <TextBlock Text="{l:T settings.discord.beta}" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                            </Border>
+                        </StackPanel>
                         <CheckBox IsChecked="{Binding DiscordPresence}" Content="{l:T settings.discord.enable}" />
                         <TextBlock Style="{StaticResource SettingHintStyle}" Margin="28,2,0,0"
                                    Text="{l:T settings.discord.enable_hint}" />
-                        <TextBlock Text="{l:T settings.discord.app_id}" Margin="0,12,0,4" Style="{StaticResource SettingLabelStyle}" />
-                        <TextBox Text="{Binding DiscordApplicationId, UpdateSourceTrigger=PropertyChanged}" MaxLength="32"
-                                 IsEnabled="{Binding DiscordPresence}" AutomationProperties.Name="{l:T settings.discord.app_id}" />
-                        <TextBlock Style="{StaticResource SettingHintStyle}">
-                            <Run Text="{l:T settings.discord.app_id_hint}" />
-                            <Hyperlink NavigateUri="https://discord.com/developers/applications" RequestNavigate="OnLinkNavigate">discord.com/developers</Hyperlink>
-                        </TextBlock>
+                        <StackPanel IsEnabled="{Binding DiscordPresence}">
+                            <Grid Style="{StaticResource RowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="240" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{l:T settings.discord.image}" Style="{StaticResource SettingLabelStyle}" />
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding DiscordImages}" SelectedItem="{Binding SelectedDiscordImage}"
+                                          AutomationProperties.Name="{l:T settings.discord.image}" />
+                            </Grid>
+                            <CheckBox Margin="0,8,0,0" IsChecked="{Binding DiscordShowStation}" Content="{l:T settings.discord.show_station}" />
+                            <CheckBox Margin="0,8,0,0" IsChecked="{Binding DiscordShowTime}" Content="{l:T settings.discord.show_time}" />
+                            <TextBlock Style="{StaticResource SettingHintStyle}" Margin="0,8,0,0"
+                                       Text="{l:T settings.discord.link_hint}" />
+                        </StackPanel>
+                        <Expander Header="{l:T settings.discord.app_id}" Margin="0,12,0,0" IsEnabled="{Binding DiscordPresence}">
+                            <StackPanel Margin="0,8,0,0">
+                                <TextBox Text="{Binding DiscordApplicationId, UpdateSourceTrigger=PropertyChanged}" MaxLength="32"
+                                         AutomationProperties.Name="{l:T settings.discord.app_id}" />
+                                <TextBlock Style="{StaticResource SettingHintStyle}">
+                                    <Run Text="{l:T settings.discord.app_id_hint}" />
+                                    <Hyperlink NavigateUri="https://discord.com/developers/applications" RequestNavigate="OnLinkNavigate">discord.com/developers</Hyperlink>
+                                </TextBlock>
+                            </StackPanel>
+                        </Expander>
                     </StackPanel>
                 </Border>
 

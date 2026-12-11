@@ -15,7 +15,8 @@ public class DiscordPresenceTests
 
     private static readonly NowListening Song = new(
         "UFO", "Nancy Franck & Lorenz Büffel", "Radio Bollerwagen",
-        new Uri("https://is1-ssl.mzstatic.com/image/thumb/u/1.jpg/600x600bb.jpg"), null, null);
+        new Uri("https://is1-ssl.mzstatic.com/image/thumb/u/1.jpg/600x600bb.jpg"),
+        new Uri("https://cdn-profiles.tunein.com/s1/images/logoq.png"), null, null);
 
     [Fact]
     public async Task ClientHandshakesAndSendsAListeningActivity()
@@ -30,10 +31,15 @@ public class DiscordPresenceTests
         Assert.Equal(AppId, discord.Handshake?.GetProperty("client_id").GetString());
         var sent = Assert.Single(discord.Commands).GetProperty("args").GetProperty("activity");
         Assert.Equal(2, sent.GetProperty("type").GetInt32());
+        Assert.Equal(2, sent.GetProperty("status_display_type").GetInt32());
         Assert.Equal("UFO", sent.GetProperty("details").GetString());
         Assert.Equal("Nancy Franck & Lorenz Büffel", sent.GetProperty("state").GetString());
-        Assert.Equal(Song.ImageUrl!.AbsoluteUri, sent.GetProperty("assets").GetProperty("large_image").GetString());
-        Assert.Equal("Radio Bollerwagen", sent.GetProperty("assets").GetProperty("large_text").GetString());
+        var assets = sent.GetProperty("assets");
+        Assert.Equal(Song.Cover!.AbsoluteUri, assets.GetProperty("large_image").GetString());
+        Assert.Equal("SonosDesk", assets.GetProperty("large_text").GetString());
+        Assert.Equal(DiscordPresenceService.ProjectUrl.AbsoluteUri, assets.GetProperty("large_url").GetString());
+        Assert.Equal(Song.Logo!.AbsoluteUri, assets.GetProperty("small_image").GetString());
+        Assert.Equal("Radio Bollerwagen", assets.GetProperty("small_text").GetString());
         Assert.Equal((now - TimeSpan.FromSeconds(30)).ToUnixTimeMilliseconds(), sent.GetProperty("timestamps").GetProperty("start").GetInt64());
         Assert.Equal((now + TimeSpan.FromSeconds(150)).ToUnixTimeMilliseconds(), sent.GetProperty("timestamps").GetProperty("end").GetInt64());
     }
@@ -66,7 +72,7 @@ public class DiscordPresenceTests
     public void ActivityTextsFitDiscordLimitsAndOnlyHttpsImages()
     {
         var activity = DiscordPresenceService.ToActivity(
-            new NowListening("A", new string('x', 300), null, new Uri("http://example.com/a.png"), null, null),
+            new NowListening("A", new string('x', 300), null, new Uri("http://example.com/a.png"), null, null, null),
             DateTimeOffset.UtcNow);
 
         Assert.Equal(2, activity.Details.Length);
@@ -112,6 +118,26 @@ public class DiscordPresenceTests
         Assert.Null(client.Calls[1].Activity);
     }
 
+    [Theory]
+    [InlineData(null, DiscordPresenceService.DefaultApplicationId)]
+    [InlineData("", DiscordPresenceService.DefaultApplicationId)]
+    [InlineData("not an id", DiscordPresenceService.DefaultApplicationId)]
+    [InlineData("9876543210987654321", "9876543210987654321")]
+    public void WithoutOwnIdTheSonosDeskApplicationIsUsed(string? configured, string expected) =>
+        Assert.Equal(expected, DiscordPresenceService.ApplicationIdFor(configured));
+
+    [Fact]
+    public async Task EnablingWorksWithoutEnteringAnId()
+    {
+        var client = new RecordingClient();
+        using var service = new DiscordPresenceService(client, new FakeConfiguration(new AppSettings { DiscordPresence = true }), new FakeTimeProvider(DateTimeOffset.UtcNow));
+
+        service.Update(Song);
+        await client.WaitForAsync(1);
+
+        Assert.Equal(DiscordPresenceService.DefaultApplicationId, client.Calls[0].App);
+    }
+
     [Fact]
     public async Task ServiceKeepsToTheRateLimitAndSendsTheLatestSong()
     {
@@ -129,6 +155,39 @@ public class DiscordPresenceTests
         time.Advance(DiscordPresenceService.MinInterval);
         await client.WaitForAsync(2);
         Assert.Equal("Third", client.Calls[1].Activity?.Details);
+    }
+
+    [Fact]
+    public void StationLogoChoiceShowsTheLogoAndStationNextToTheArtist()
+    {
+        var activity = DiscordPresenceService.ToActivity(Song, DateTimeOffset.UtcNow, new DiscordOptions(DiscordImage.StationLogo));
+
+        Assert.Equal(Song.Logo, activity.ImageUrl);
+        Assert.Null(activity.SmallImageUrl);
+        Assert.Equal("Nancy Franck & Lorenz Büffel · Radio Bollerwagen", activity.State);
+    }
+
+    [Fact]
+    public void NoPictureMeansNoSonosDeskLink()
+    {
+        var activity = DiscordPresenceService.ToActivity(Song, DateTimeOffset.UtcNow, new DiscordOptions(DiscordImage.None, ShowStation: false));
+
+        Assert.Null(activity.ImageUrl);
+        Assert.Null(activity.LargeText);
+        Assert.Null(activity.LargeUrl);
+        Assert.Equal("Nancy Franck & Lorenz Büffel", activity.State);
+    }
+
+    [Fact]
+    public void CoverFallsBackToTheLogoAndTimeCanBeHidden()
+    {
+        var activity = DiscordPresenceService.ToActivity(
+            Song with { Cover = null, Position = TimeSpan.FromSeconds(5), Duration = TimeSpan.FromMinutes(3) },
+            DateTimeOffset.UtcNow,
+            new DiscordOptions(DiscordImage.Cover, ShowTime: false));
+
+        Assert.Equal(Song.Logo, activity.ImageUrl);
+        Assert.Null(activity.Start);
     }
 
     [Fact]

@@ -49,6 +49,11 @@ controlled like a Sonos room, too.
 
 ## Release notes
 
+### 0.2.2 – 11 December 2026
+
+- **Discord status (beta, Windows)**: show the current song as *Listening to …* in Discord, with cover or station logo
+- Covers are found for stations that send the artist in capitals; station logos with `http://` addresses load again
+
 ### 0.2.1 – 29 November 2026
 
 - Windows: the menus of the station tiles in *Favorites* and of the sleep timer show text again instead of boxes

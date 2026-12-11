@@ -5,6 +5,21 @@ The section of a version is used as the text of its GitHub release.
 
 ## [Unreleased]
 
+## [0.2.2] – 2026-12-11
+
+### Added
+- **Discord status (beta, Windows):** shows the song of the room selected in the window as *Listening to …* in
+  the Discord app on the same PC. Choose the picture (cover with a small station logo, cover, station logo or
+  none) and whether the station or album and the time are shown. The status reads the song title; *SonosDesk*
+  only appears when hovering over the picture and links to the project page. Off by default; turn it on under
+  *Settings → Discord*. Discord has to run on the PC; the status is cleared when playback stops.
+
+### Fixed
+- **Covers for artists in capitals:** stations that send the artist in capitals ("A UND B") got no cover, because
+  the names were only split in lower case. Covers are now found for them too.
+- **Missing station logos:** many station logos are listed with a plain `http://` address and were blocked. They
+  are now loaded over HTTPS. Blocked image addresses no longer fill the log with warnings.
+
 ## [0.2.1] – 2026-11-29
 
 ### Fixed

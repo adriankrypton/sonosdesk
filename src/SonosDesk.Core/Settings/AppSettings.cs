@@ -3,6 +3,15 @@ using SonosDesk.Core.Models;
 
 namespace SonosDesk.Core.Settings;
 
+// Which picture the Discord status shows.
+public enum DiscordImage
+{
+    CoverWithLogo,
+    Cover,
+    StationLogo,
+    None,
+}
+
 public enum AppTheme
 {
     System,
@@ -72,8 +81,16 @@ public sealed record AppSettings
     // Beta: show the current song as "Listening to ..." in the Discord desktop app.
     public bool DiscordPresence { get; init; }
 
-    // The Discord application whose name appears in the status (developer portal, "Application ID").
+    // Optional own Discord application (its name appears in the status); empty uses SonosDesk's.
     public string? DiscordApplicationId { get; init; }
+
+    public DiscordImage DiscordImage { get; init; } = DiscordImage.CoverWithLogo;
+
+    // Station (radio) or album next to the song.
+    public bool DiscordShowStation { get; init; } = true;
+
+    // Elapsed and remaining time, where the length of the song is known.
+    public bool DiscordShowTime { get; init; } = true;
 
     public bool CheckForUpdates { get; init; } = true;
 

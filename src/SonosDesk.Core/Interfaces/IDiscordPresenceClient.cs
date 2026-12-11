@@ -7,7 +7,15 @@ public sealed record DiscordActivity(
     string? LargeText,
     Uri? ImageUrl,
     DateTimeOffset? Start,
-    DateTimeOffset? End);
+    DateTimeOffset? End)
+{
+    // Opened by a click on the large picture.
+    public Uri? LargeUrl { get; init; }
+
+    public Uri? SmallImageUrl { get; init; }
+
+    public string? SmallText { get; init; }
+}
 
 // Talks to the Discord desktop app on this computer (local IPC, no internet).
 public interface IDiscordPresenceClient : IDisposable

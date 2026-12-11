@@ -49,6 +49,11 @@ lassen sich wie ein Sonos-Raum steuern.
 
 ## Versionshinweise
 
+### 0.2.2 – 11. Dezember 2026
+
+- **Discord-Status (Beta, Windows)**: den aktuellen Song als *Hört …* in Discord zeigen, mit Cover oder Senderlogo
+- Cover auch bei Sendern, die den Interpreten in Großbuchstaben senden; Senderlogos mit `http://`-Adresse laden wieder
+
 ### 0.2.1 – 29. November 2026
 
 - Windows: Die Menüs der Sender-Kacheln in *Favoriten* und des Schlaf-Timers zeigen wieder Text statt Kästchen
