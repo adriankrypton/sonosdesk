@@ -14,7 +14,11 @@ public sealed record NowListening(
     TimeSpan? Position,
     TimeSpan? Duration);
 
-public sealed record DiscordOptions(DiscordImage Image = DiscordImage.CoverWithLogo, bool ShowStation = true, bool ShowTime = true);
+public sealed record DiscordOptions(
+    DiscordImage Image = DiscordImage.CoverWithLogo,
+    bool ShowStation = true,
+    bool ShowTime = true,
+    bool ShowSonosDesk = true);
 
 // The "Listening to ..." status in Discord (beta). Sends only real changes and keeps to Discord's
 // limit of five updates per 20 seconds; the last state always wins.
@@ -65,7 +69,7 @@ public sealed class DiscordPresenceService : IDisposable
     {
         var settings = _configuration.Current;
         var app = settings.DiscordPresence ? ApplicationIdFor(settings.DiscordApplicationId) : null;
-        var activity = app is null || now is null ? null : ToActivity(now, _time.GetUtcNow(), new DiscordOptions(settings.DiscordImage, settings.DiscordShowStation, settings.DiscordShowTime));
+        var activity = app is null || now is null ? null : ToActivity(now, _time.GetUtcNow(), new DiscordOptions(settings.DiscordImage, settings.DiscordShowStation, settings.DiscordShowTime, settings.DiscordShowSonosDesk));
 
         lock (_gate)
         {
@@ -123,12 +127,12 @@ public sealed class DiscordPresenceService : IDisposable
         return new DiscordActivity(
             Fit(now.Title)!,
             Fit(state),
-            large is null ? null : "SonosDesk",
+            large is null || !options.ShowSonosDesk ? null : "SonosDesk",
             large,
             start,
             end)
         {
-            LargeUrl = large is null ? null : ProjectUrl,
+            LargeUrl = large is null || !options.ShowSonosDesk ? null : ProjectUrl,
             SmallImageUrl = small,
             SmallText = small is null ? null : context,
         };

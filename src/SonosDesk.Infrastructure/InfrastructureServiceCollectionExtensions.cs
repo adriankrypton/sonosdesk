@@ -70,7 +70,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<ITrackArtworkResolver>(sp => new ITunesArtworkResolver(
             new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) }),
             sp.GetRequiredService<TimeProvider>(),
-            sp.GetRequiredService<ILogger<ITunesArtworkResolver>>()));
+            sp.GetRequiredService<ILogger<ITunesArtworkResolver>>(),
+            () => sp.GetRequiredService<ISonosConfigurationService>().Current.RadioCountryCode));
         services.AddSingleton<IStreamUrlResolver, StreamUrlResolver>();
 
         services.AddSingleton<IHostNameResolver, DnsHostNameResolver>();

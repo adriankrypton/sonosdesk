@@ -12,5 +12,6 @@
   "settings.discord.image.none": "Sin imagen",
   "settings.discord.show_station": "Mostrar emisora o álbum",
   "settings.discord.show_time": "Mostrar tiempo (si se conoce la duración)",
-  "settings.discord.link_hint": "El estado muestra el título de la canción. «SonosDesk» solo aparece al pasar el ratón sobre la imagen y enlaza a la página del proyecto."
+  "settings.discord.link_hint": "El estado muestra el título de la canción. Si está activado, «SonosDesk» solo aparece al pasar el ratón sobre la imagen y enlaza a la página del proyecto.",
+  "settings.discord.show_sonosdesk": "Mostrar «SonosDesk» en la imagen (con enlace)"
 }

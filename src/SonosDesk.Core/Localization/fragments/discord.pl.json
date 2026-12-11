@@ -12,5 +12,6 @@
   "settings.discord.image.none": "Bez obrazu",
   "settings.discord.show_station": "Pokazuj stację lub album",
   "settings.discord.show_time": "Pokazuj czas (gdy długość utworu jest znana)",
-  "settings.discord.link_hint": "Status pokazuje tytuł utworu. „SonosDesk” pojawia się tylko po najechaniu na obraz i prowadzi do strony projektu."
+  "settings.discord.link_hint": "Status pokazuje tytuł utworu. Gdy włączone, „SonosDesk” pojawia się tylko po najechaniu na obraz i prowadzi do strony projektu.",
+  "settings.discord.show_sonosdesk": "Pokazuj „SonosDesk” przy obrazie (z linkiem)"
 }

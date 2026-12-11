@@ -110,7 +110,7 @@ public class TrackCoverTests
     public async Task LooksUpOncePerSongAndSendsOnlyArtistAndTitle()
     {
         var handler = new FakeHttpHandler(_ => FakeHttpHandler.Text(Results, HttpStatusCode.OK, "application/json"));
-        var resolver = new ITunesArtworkResolver(new HttpClient(handler), new FakeTimeProvider(), NullLogger<ITunesArtworkResolver>.Instance);
+        var resolver = new ITunesArtworkResolver(new HttpClient(handler), new FakeTimeProvider(), NullLogger<ITunesArtworkResolver>.Instance, () => "DE");
 
         var first = await resolver.FindArtworkAsync("Alok & Jazzy", "The Heat (Radio Edit)");
         var second = await resolver.FindArtworkAsync("alok & jazzy", "The Heat");
@@ -120,7 +120,29 @@ public class TrackCoverTests
         var request = Assert.Single(handler.Requests);
         Assert.Equal("itunes.apple.com", request.Uri.Host);
         Assert.Contains("term=Alok%20The%20Heat", request.Uri.Query, StringComparison.Ordinal);
+        Assert.Contains("country=DE", request.Uri.Query, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task LocalStoreFirstThenTheUsStore()
+    {
+        var handler = new FakeHttpHandler(request => FakeHttpHandler.Text(
+            request.RequestUri!.Query.Contains("country=US", StringComparison.Ordinal) ? Results : """{"resultCount":0,"results":[]}""",
+            HttpStatusCode.OK,
+            "application/json"));
+        var resolver = new ITunesArtworkResolver(new HttpClient(handler), new FakeTimeProvider(), NullLogger<ITunesArtworkResolver>.Instance, () => "de");
+
+        var cover = await resolver.FindArtworkAsync("Alok", "The Heat");
+
+        Assert.NotNull(cover);
+        Assert.Equal(["DE", "US"], handler.Requests.Select(r => r.Uri.Query.Contains("country=DE", StringComparison.Ordinal) ? "DE" : "US"));
+    }
+
+    [Theory]
+    [InlineData("DE", new[] { "DE", "US" })]
+    [InlineData("us", new[] { "US" })]
+    public void StoresAreTheCountryThenUs(string country, string[] expected) =>
+        Assert.Equal(expected, ITunesArtworkResolver.Stores(country));
 
     [Fact]
     public async Task FailedLookupIsAskedAgainButAFoundCoverIsKept()

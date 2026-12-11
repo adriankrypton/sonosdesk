@@ -11,18 +11,24 @@ The section of a version is used as the text of its GitHub release.
 - **Discord status (beta, Windows):** shows the song of the room selected in the window as *Listening to …* in
   the Discord app on the same PC. Choose the picture (cover with a small station logo, cover, station logo or
   none) and whether the station or album and the time are shown. The status reads the song title; *SonosDesk*
-  only appears when hovering over the picture and links to the project page. Off by default; turn it on under
+  only appears when hovering over the picture and links to the project page – or not at all, if you prefer. Off by default; turn it on under
   *Settings → Discord*. Discord has to run on the PC; the status is cleared when playback stops.
 
 ### Fixed
 - **Covers for artists in capitals:** stations that send the artist in capitals ("A UND B") got no cover, because
   the names were only split in lower case. Covers are now found for them too.
+- **Covers for local songs:** the cover search only asked Apple's US store, which lacks many local songs such as
+  German party hits. It now asks the store of your country first (from the radio country or the Windows region)
+  and the US store only when nothing matches there.
 - **Missing station logos:** many station logos are listed with a plain `http://` address and were blocked. They
   are now loaded over HTTPS. Blocked image addresses no longer fill the log with warnings.
 - **Playing on a Pioneer receiver:** starting a station on the receiver showed *Timeout connecting to …* although
   it started playing a moment later. The receiver needs several seconds to switch to the network input before it
   answers. A late answer is no longer an error – what counts is that the receiver fetches the stream – and an
   error shown for the receiver disappears as soon as that station plays.
+- **Favorites played on the wrong device (Windows):** after the app opened on a receiver and you switched to
+  *Now playing*, a click on a favorite tile still started the station on the receiver instead of the Sonos room
+  shown. *Now playing* now always plays on the room it shows.
 - **Exit really exits (Windows):** after *Exit* in the tray menu, SonosDesk could keep running in the background
   without a window. Cleaning up now has a time limit, and the process always ends.
 

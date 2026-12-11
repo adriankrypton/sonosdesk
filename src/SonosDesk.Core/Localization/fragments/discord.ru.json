@@ -12,5 +12,6 @@
   "settings.discord.image.none": "Без изображения",
   "settings.discord.show_station": "Показывать станцию или альбом",
   "settings.discord.show_time": "Показывать время (если длина трека известна)",
-  "settings.discord.link_hint": "В статусе показывается название трека. «SonosDesk» появляется только при наведении на изображение и ведёт на страницу проекта."
+  "settings.discord.link_hint": "В статусе показывается название трека. Если включено, «SonosDesk» появляется только при наведении на изображение и ведёт на страницу проекта.",
+  "settings.discord.show_sonosdesk": "Показывать «SonosDesk» на изображении (со ссылкой)"
 }
