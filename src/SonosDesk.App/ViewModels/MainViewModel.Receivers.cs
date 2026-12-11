@@ -47,6 +47,13 @@ public sealed partial class MainViewModel
         {
             SelectedReceiver?.SetPageVisible(false);
         }
+
+        // "Now playing" shows a Sonos room: tiles and controls there must play on that room, not on the
+        // receiver that was open before (it would otherwise stay the play target in the background).
+        if (value == AppPage.NowPlaying && SelectedRoomItem is ReceiverViewModel && SelectedGroup is { } group)
+        {
+            SelectedRoomItem = group;
+        }
     }
 
     partial void OnSelectedRoomItemChanged(object? value)

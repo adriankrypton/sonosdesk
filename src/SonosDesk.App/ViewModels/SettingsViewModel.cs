@@ -121,6 +121,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public partial bool DiscordShowTime { get; set; }
 
     [ObservableProperty]
+    public partial bool DiscordShowSonosDesk { get; set; }
+
+    [ObservableProperty]
     public partial bool CheckForUpdates { get; set; }
 
     [ObservableProperty]
@@ -242,6 +245,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         SelectedDiscordImage = DiscordImages.First(o => o.Value == s.DiscordImage);
         DiscordShowStation = s.DiscordShowStation;
         DiscordShowTime = s.DiscordShowTime;
+        DiscordShowSonosDesk = s.DiscordShowSonosDesk;
         CheckForUpdates = s.CheckForUpdates;
         VolumeFadeSeconds = s.VolumeFadeMilliseconds / 1000.0;
         WindowsMediaControls = s.WindowsMediaControls;
@@ -444,6 +448,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
                     DiscordImage = SelectedDiscordImage?.Value ?? DiscordImage.CoverWithLogo,
                     DiscordShowStation = DiscordShowStation,
                     DiscordShowTime = DiscordShowTime,
+                    DiscordShowSonosDesk = DiscordShowSonosDesk,
                     DiscordApplicationId = string.IsNullOrWhiteSpace(DiscordApplicationId) ? null : DiscordApplicationId.Trim(),
                     CheckForUpdates = CheckForUpdates,
                     VolumeFadeMilliseconds = (int)Math.Round(VolumeFadeSeconds * 1000),

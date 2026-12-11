@@ -217,6 +217,16 @@ public class DiscordPresenceTests
     }
 
     [Fact]
+    public void SonosDeskCanBeHiddenFromThePicture()
+    {
+        var activity = DiscordPresenceService.ToActivity(Song, DateTimeOffset.UtcNow, new DiscordOptions(ShowSonosDesk: false));
+
+        Assert.Equal(Song.Cover, activity.ImageUrl);
+        Assert.Null(activity.LargeText);
+        Assert.Null(activity.LargeUrl);
+    }
+
+    [Fact]
     public void PositionTickingAlongIsNotAChange()
     {
         var now = DateTimeOffset.UtcNow;

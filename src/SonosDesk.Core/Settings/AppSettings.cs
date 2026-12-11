@@ -92,6 +92,9 @@ public sealed record AppSettings
     // Elapsed and remaining time, where the length of the song is known.
     public bool DiscordShowTime { get; init; } = true;
 
+    // "SonosDesk" as the hover text of the picture, linking to the project page.
+    public bool DiscordShowSonosDesk { get; init; } = true;
+
     public bool CheckForUpdates { get; init; } = true;
 
     public string? SkippedUpdateVersion { get; init; }

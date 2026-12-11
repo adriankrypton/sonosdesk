@@ -9,7 +9,13 @@ using SonosDesk.Core.Interfaces;
 namespace SonosDesk.Infrastructure.Radio;
 
 // Finds the cover of a radio song with the iTunes Search API (free, no key). Only artist and title are sent.
-public sealed class ITunesArtworkResolver(HttpClient http, TimeProvider time, ILogger<ITunesArtworkResolver> logger) : ITrackArtworkResolver
+// Without a country iTunes searches the US store, which lacks many local songs (German party hits, for
+// example). The store of the user's country is asked first, the US store only when it has no match.
+public sealed class ITunesArtworkResolver(
+    HttpClient http,
+    TimeProvider time,
+    ILogger<ITunesArtworkResolver> logger,
+    Func<string?>? country = null) : ITrackArtworkResolver
 {
     public static readonly Uri Endpoint = new("https://itunes.apple.com/search");
     public static readonly TimeSpan CacheDuration = TimeSpan.FromHours(12);
@@ -64,7 +70,51 @@ public sealed class ITunesArtworkResolver(HttpClient http, TimeProvider time, IL
             term = term[..MaxTermLength];
         }
 
-        var uri = new Uri($"{Endpoint}?media=music&entity=song&limit=10&term={Uri.EscapeDataString(term)}");
+        foreach (var store in Stores(country?.Invoke()))
+        {
+            var (json, failed) = await SearchAsync(term, store).ConfigureAwait(false);
+            if (failed)
+            {
+                Forget(key); // network trouble is not "no cover": ask again next time
+                return null;
+            }
+
+            if (json is not null && PickCover(json, artist, title) is { } cover)
+            {
+                return cover;
+            }
+        }
+
+        return null;
+    }
+
+    // The user's store first (from the radio country or the Windows region), then the US store.
+    internal static IReadOnlyList<string> Stores(string? configured)
+    {
+        var local = IsCountry(configured) ? configured! : RegionCountry();
+        return local is null || local.Equals("US", StringComparison.OrdinalIgnoreCase)
+            ? ["US"]
+            : [local.ToUpperInvariant(), "US"];
+    }
+
+    private static bool IsCountry(string? code) => code is { Length: 2 } && code.All(char.IsAsciiLetter);
+
+    private static string? RegionCountry()
+    {
+        try
+        {
+            var code = RegionInfo.CurrentRegion.TwoLetterISORegionName;
+            return IsCountry(code) ? code : null;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    private async Task<(byte[]? Json, bool Failed)> SearchAsync(string term, string store)
+    {
+        var uri = new Uri($"{Endpoint}?media=music&entity=song&limit=10&country={store}&term={Uri.EscapeDataString(term)}");
         try
         {
             using var timeout = new CancellationTokenSource(RequestTimeout);
@@ -74,12 +124,7 @@ public sealed class ITunesArtworkResolver(HttpClient http, TimeProvider time, IL
             if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > MaxResponseBytes)
             {
                 logger.LogDebug("Cover lookup: HTTP {Status}", (int)response.StatusCode);
-                if (!response.IsSuccessStatusCode)
-                {
-                    Forget(key); // e.g. 403/429/5xx: ask again next time
-                }
-
-                return null;
+                return (null, !response.IsSuccessStatusCode); // e.g. 403/429/5xx: ask again next time
             }
 
             await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
@@ -90,20 +135,18 @@ public sealed class ITunesArtworkResolver(HttpClient http, TimeProvider time, IL
             {
                 if (limited.Length + read > MaxResponseBytes)
                 {
-                    return null;
+                    return (null, false);
                 }
 
                 limited.Write(buffer, 0, read);
             }
 
-            return PickCover(limited.ToArray(), artist, title);
+            return (limited.ToArray(), false);
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException)
         {
-            // Network trouble is not "no cover": the next time this song plays, ask again.
             logger.LogDebug("Cover lookup failed: {Message}", ex.Message);
-            Forget(key);
-            return null;
+            return (null, true);
         }
     }
 
