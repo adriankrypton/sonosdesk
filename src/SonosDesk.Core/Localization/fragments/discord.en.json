@@ -1,0 +1,7 @@
+{
+  "settings.discord.title": "Discord (beta)",
+  "settings.discord.enable": "Show what's playing in your Discord status",
+  "settings.discord.enable_hint": "Shows title, artist and cover of the room selected in the window as \"Listening to …\" in the Discord app on this PC. Only while playing; nothing is sent anywhere except through Discord itself.",
+  "settings.discord.app_id": "Discord application ID",
+  "settings.discord.app_id_hint": "Create an application in the Discord developer portal (its name appears in the status, e.g. \"SonosDesk\") and paste its Application ID here:"
+}

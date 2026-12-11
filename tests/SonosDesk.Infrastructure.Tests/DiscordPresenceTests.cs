@@ -1,0 +1,263 @@
+using System.Buffers.Binary;
+using System.Text.Json;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
+using SonosDesk.Core.Interfaces;
+using SonosDesk.Core.Services;
+using SonosDesk.Core.Settings;
+using SonosDesk.Infrastructure.Discord;
+
+namespace SonosDesk.Infrastructure.Tests;
+
+public class DiscordPresenceTests
+{
+    private const string AppId = "1234567890123456789";
+
+    private static readonly NowListening Song = new(
+        "UFO", "Nancy Franck & Lorenz Büffel", "Radio Bollerwagen",
+        new Uri("https://is1-ssl.mzstatic.com/image/thumb/u/1.jpg/600x600bb.jpg"), null, null);
+
+    [Fact]
+    public async Task ClientHandshakesAndSendsAListeningActivity()
+    {
+        var discord = new FakeDiscord();
+        using var client = new DiscordIpcClient(_ => Task.FromResult<Stream?>(discord), NullLogger<DiscordIpcClient>.Instance);
+        var now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
+        var activity = DiscordPresenceService.ToActivity(Song with { Position = TimeSpan.FromSeconds(30), Duration = TimeSpan.FromMinutes(3) }, now);
+
+        Assert.True(await client.SetActivityAsync(AppId, activity));
+
+        Assert.Equal(AppId, discord.Handshake?.GetProperty("client_id").GetString());
+        var sent = Assert.Single(discord.Commands).GetProperty("args").GetProperty("activity");
+        Assert.Equal(2, sent.GetProperty("type").GetInt32());
+        Assert.Equal("UFO", sent.GetProperty("details").GetString());
+        Assert.Equal("Nancy Franck & Lorenz Büffel", sent.GetProperty("state").GetString());
+        Assert.Equal(Song.ImageUrl!.AbsoluteUri, sent.GetProperty("assets").GetProperty("large_image").GetString());
+        Assert.Equal("Radio Bollerwagen", sent.GetProperty("assets").GetProperty("large_text").GetString());
+        Assert.Equal((now - TimeSpan.FromSeconds(30)).ToUnixTimeMilliseconds(), sent.GetProperty("timestamps").GetProperty("start").GetInt64());
+        Assert.Equal((now + TimeSpan.FromSeconds(150)).ToUnixTimeMilliseconds(), sent.GetProperty("timestamps").GetProperty("end").GetInt64());
+    }
+
+    [Fact]
+    public async Task ClearingSendsANullActivityOnTheSameConnection()
+    {
+        var discord = new FakeDiscord();
+        var connects = 0;
+        using var client = new DiscordIpcClient(_ => { connects++; return Task.FromResult<Stream?>(discord); }, NullLogger<DiscordIpcClient>.Instance);
+
+        await client.SetActivityAsync(AppId, DiscordPresenceService.ToActivity(Song, DateTimeOffset.UtcNow));
+        Assert.True(await client.SetActivityAsync(AppId, null));
+
+        Assert.Equal(1, connects);
+        Assert.Equal(JsonValueKind.Null, discord.Commands[1].GetProperty("args").GetProperty("activity").ValueKind);
+    }
+
+    [Fact]
+    public async Task NotRunningOrRefusedGivesFalse()
+    {
+        using var absent = new DiscordIpcClient(_ => Task.FromResult<Stream?>(null), NullLogger<DiscordIpcClient>.Instance);
+        Assert.False(await absent.SetActivityAsync(AppId, DiscordPresenceService.ToActivity(Song, DateTimeOffset.UtcNow)));
+
+        using var refused = new DiscordIpcClient(_ => Task.FromResult<Stream?>(new FakeDiscord { RejectHandshake = true }), NullLogger<DiscordIpcClient>.Instance);
+        Assert.False(await refused.SetActivityAsync(AppId, DiscordPresenceService.ToActivity(Song, DateTimeOffset.UtcNow)));
+    }
+
+    [Fact]
+    public void ActivityTextsFitDiscordLimitsAndOnlyHttpsImages()
+    {
+        var activity = DiscordPresenceService.ToActivity(
+            new NowListening("A", new string('x', 300), null, new Uri("http://example.com/a.png"), null, null),
+            DateTimeOffset.UtcNow);
+
+        Assert.Equal(2, activity.Details.Length);
+        Assert.Equal(128, activity.State!.Length);
+        Assert.Null(activity.ImageUrl);
+        Assert.Null(activity.Start);
+    }
+
+    [Theory]
+    [InlineData("1234567890123456789", true)]
+    [InlineData("12345", false)]
+    [InlineData("abcdefghijklmnopqrs", false)]
+    [InlineData(null, false)]
+    public void ApplicationIdMustBeASnowflake(string? id, bool valid) =>
+        Assert.Equal(valid, DiscordPresenceService.IsValidApplicationId(id));
+
+    [Fact]
+    public async Task ServiceSendsOnlyChangesAndNothingWhenDisabled()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var client = new RecordingClient();
+        var configuration = new FakeConfiguration(new AppSettings { DiscordPresence = false, DiscordApplicationId = AppId });
+        using var service = new DiscordPresenceService(client, configuration, time);
+
+        service.Update(Song);
+        await Task.Delay(50);
+        Assert.Empty(client.Calls);
+
+        configuration.Current = configuration.Current with { DiscordPresence = true };
+        service.Update(Song);
+        await client.WaitForAsync(1);
+        Assert.Equal("UFO", client.Calls[0].Activity?.Details);
+
+        // The same song again (every second from the ticker) sends nothing.
+        time.Advance(TimeSpan.FromSeconds(10));
+        service.Update(Song);
+        await Task.Delay(50);
+        Assert.Single(client.Calls);
+
+        // Stopping clears the status.
+        service.Update(null);
+        await client.WaitForAsync(2);
+        Assert.Null(client.Calls[1].Activity);
+    }
+
+    [Fact]
+    public async Task ServiceKeepsToTheRateLimitAndSendsTheLatestSong()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var client = new RecordingClient();
+        using var service = new DiscordPresenceService(client, new FakeConfiguration(new AppSettings { DiscordPresence = true, DiscordApplicationId = AppId }), time);
+
+        service.Update(Song);
+        await client.WaitForAsync(1);
+        service.Update(Song with { Title = "Second" });
+        service.Update(Song with { Title = "Third" });
+        await Task.Delay(50);
+        Assert.Single(client.Calls);
+
+        time.Advance(DiscordPresenceService.MinInterval);
+        await client.WaitForAsync(2);
+        Assert.Equal("Third", client.Calls[1].Activity?.Details);
+    }
+
+    [Fact]
+    public void PositionTickingAlongIsNotAChange()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var first = DiscordPresenceService.ToActivity(Song with { Position = TimeSpan.FromSeconds(10) }, now);
+        var later = DiscordPresenceService.ToActivity(Song with { Position = TimeSpan.FromSeconds(11) }, now.AddSeconds(1));
+
+        Assert.Equal(first.Start, later.Start);
+    }
+
+    private sealed class RecordingClient : IDiscordPresenceClient
+    {
+        public List<(string App, DiscordActivity? Activity)> Calls { get; } = [];
+
+        public Task<bool> SetActivityAsync(string applicationId, DiscordActivity? activity, CancellationToken cancellationToken = default)
+        {
+            lock (Calls)
+            {
+                Calls.Add((applicationId, activity));
+            }
+
+            return Task.FromResult(true);
+        }
+
+        public async Task WaitForAsync(int count)
+        {
+            for (var i = 0; i < 200 && Calls.Count < count; i++)
+            {
+                await Task.Delay(10);
+            }
+
+            Assert.True(Calls.Count >= count, $"expected {count} calls, got {Calls.Count}");
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
+    // Plays Discord's side of the pipe: answers the handshake with READY and every command with its nonce.
+    private sealed class FakeDiscord : Stream
+    {
+        private readonly MemoryStream _written = new();
+        private readonly Queue<byte> _replies = new();
+
+        public bool RejectHandshake { get; init; }
+
+        public JsonElement? Handshake { get; private set; }
+
+        public List<JsonElement> Commands { get; } = [];
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => true;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            _written.Write(buffer, offset, count);
+            var data = _written.ToArray();
+            while (data.Length >= 8)
+            {
+                var op = BinaryPrimitives.ReadInt32LittleEndian(data);
+                var length = BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(4));
+                if (data.Length < 8 + length)
+                {
+                    break;
+                }
+
+                var json = JsonDocument.Parse(data.AsMemory(8, length)).RootElement.Clone();
+                data = data[(8 + length)..];
+                if (op == DiscordIpcClient.OpHandshake)
+                {
+                    Handshake = json;
+                    Reply(RejectHandshake ? DiscordIpcClient.OpClose : DiscordIpcClient.OpFrame,
+                        RejectHandshake ? """{"code":4000,"message":"Invalid Client ID"}""" : """{"cmd":"DISPATCH","evt":"READY","data":{}}""");
+                }
+                else
+                {
+                    Commands.Add(json);
+                    Reply(DiscordIpcClient.OpFrame, $$"""{"cmd":"SET_ACTIVITY","data":{},"evt":null,"nonce":"{{json.GetProperty("nonce").GetString()}}"}""");
+                }
+            }
+
+            _written.SetLength(0);
+            _written.Write(data);
+        }
+
+        private void Reply(int op, string json)
+        {
+            var body = System.Text.Encoding.UTF8.GetBytes(json);
+            var header = new byte[8];
+            BinaryPrimitives.WriteInt32LittleEndian(header, op);
+            BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(4), body.Length);
+            foreach (var b in header.Concat(body))
+            {
+                _replies.Enqueue(b);
+            }
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            if (_replies.Count == 0)
+            {
+                return 0; // closed
+            }
+
+            var n = 0;
+            while (n < count && _replies.Count > 0)
+            {
+                buffer[offset + n++] = _replies.Dequeue();
+            }
+
+            return n;
+        }
+
+        public override void Flush()
+        {
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "settings.discord.title": "Discord (beta)",
+  "settings.discord.enable": "Pokazuj w statusie Discorda, co gra",
+  "settings.discord.enable_hint": "Pokazuje tytuł, wykonawcę i okładkę pokoju wybranego w oknie jako „Słucha …” w aplikacji Discord na tym komputerze. Tylko podczas odtwarzania; nic nie jest wysyłane poza samym Discordem.",
+  "settings.discord.app_id": "Identyfikator aplikacji Discord",
+  "settings.discord.app_id_hint": "Utwórz aplikację w portalu deweloperów Discorda (jej nazwa pojawi się w statusie, np. „SonosDesk”) i wklej tutaj jej Application ID:"
+}

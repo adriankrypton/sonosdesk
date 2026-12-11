@@ -101,6 +101,23 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Discord (beta) -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="{l:T settings.discord.title}" Style="{StaticResource SectionHeaderStyle}" />
+                        <CheckBox IsChecked="{Binding DiscordPresence}" Content="{l:T settings.discord.enable}" />
+                        <TextBlock Style="{StaticResource SettingHintStyle}" Margin="28,2,0,0"
+                                   Text="{l:T settings.discord.enable_hint}" />
+                        <TextBlock Text="{l:T settings.discord.app_id}" Margin="0,12,0,4" Style="{StaticResource SettingLabelStyle}" />
+                        <TextBox Text="{Binding DiscordApplicationId, UpdateSourceTrigger=PropertyChanged}" MaxLength="32"
+                                 IsEnabled="{Binding DiscordPresence}" AutomationProperties.Name="{l:T settings.discord.app_id}" />
+                        <TextBlock Style="{StaticResource SettingHintStyle}">
+                            <Run Text="{l:T settings.discord.app_id_hint}" />
+                            <Hyperlink NavigateUri="https://discord.com/developers/applications" RequestNavigate="OnLinkNavigate">discord.com/developers</Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
                 <!-- Rooms and volume -->
                 <Border Style="{StaticResource CardStyle}">
                     <StackPanel>

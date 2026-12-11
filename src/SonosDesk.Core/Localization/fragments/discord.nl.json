@@ -1,0 +1,7 @@
+{
+  "settings.discord.title": "Discord (bèta)",
+  "settings.discord.enable": "Laat in je Discord-status zien wat er speelt",
+  "settings.discord.enable_hint": "Toont titel, artiest en hoes van de in het venster gekozen ruimte als ‘Luistert naar …’ in de Discord-app op deze pc. Alleen tijdens het afspelen; er wordt niets verstuurd behalve via Discord zelf.",
+  "settings.discord.app_id": "Discord-applicatie-ID",
+  "settings.discord.app_id_hint": "Maak een applicatie aan in het Discord-ontwikkelaarsportaal (de naam verschijnt in de status, bijv. ‘SonosDesk’) en plak hier de Application ID:"
+}
