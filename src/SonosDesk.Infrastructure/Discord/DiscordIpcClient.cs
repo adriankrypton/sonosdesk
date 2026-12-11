@@ -193,6 +193,11 @@ public sealed class DiscordIpcClient : IDiscordPresenceClient
                 w.WriteStartObject("activity");
                 w.WriteNumber("type", ListeningType);
                 w.WriteNumber("status_display_type", ShowDetailsInStatus);
+                if (activity.Name is { } name)
+                {
+                    w.WriteString("name", name);
+                }
+
                 w.WriteString("details", activity.Details);
                 if (activity.State is { } state)
                 {

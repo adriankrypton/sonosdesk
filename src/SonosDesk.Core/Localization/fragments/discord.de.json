@@ -12,8 +12,8 @@
   "settings.discord.image.none": "Kein Bild",
   "settings.discord.show_station": "Sender bzw. Album anzeigen",
   "settings.discord.show_time": "Laufzeit anzeigen (wenn die Songlänge bekannt ist)",
-  "settings.discord.link_hint": "Bei Musik ohne Radiosender steht in der Statuszeile der Titel. „SonosDesk“ erscheint – wenn eingeschaltet – nur beim Darüberfahren über das Bild und verlinkt auf die Projektseite.",
-  "settings.discord.show_sonosdesk": "„SonosDesk“ beim Bild anzeigen (mit Link)",
+  "settings.discord.link_hint": "Bei Musik ohne Radiosender steht in der Statuszeile der Titel.",
+  "settings.discord.show_sonosdesk": "„SonosDesk“ in Discord zeigen",
   "settings.discord.status": "Statuszeile",
   "settings.discord.status.title": "Titel",
   "settings.discord.status.song": "Titel von Künstler bei Sender",
@@ -21,5 +21,6 @@
   "settings.discord.status.station": "Nur Sender",
   "discord.status.by": "{0} von {1}",
   "discord.status.at": "{0} bei {1}",
-  "discord.status.on_sonos": "{0} auf Sonos"
+  "discord.status.on_sonos": "{0} auf Sonos",
+  "settings.discord.show_sonosdesk_hint": "Ausgeschaltet erscheint „SonosDesk“ nirgends: Statt „Hört SonosDesk“ steht dort der Sender bzw. Interpret, und das Bild hat keinen Link. Bei „Kein Bild“ zeigt Discord das Symbol der Anwendung."
 }

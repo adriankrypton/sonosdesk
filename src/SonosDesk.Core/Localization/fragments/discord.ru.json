@@ -12,8 +12,8 @@
   "settings.discord.image.none": "Без изображения",
   "settings.discord.show_station": "Показывать станцию или альбом",
   "settings.discord.show_time": "Показывать время (если длина трека известна)",
-  "settings.discord.link_hint": "Без радиостанции в строке статуса показывается название. «SonosDesk» появляется — если включено — только при наведении на изображение и ведёт на страницу проекта.",
-  "settings.discord.show_sonosdesk": "Показывать «SonosDesk» на изображении (со ссылкой)",
+  "settings.discord.link_hint": "Без радиостанции в строке статуса показывается название.",
+  "settings.discord.show_sonosdesk": "Показывать «SonosDesk» в Discord",
   "settings.discord.status": "Строка статуса",
   "settings.discord.status.title": "Название",
   "settings.discord.status.song": "Название — исполнитель на станции",
@@ -21,5 +21,6 @@
   "settings.discord.status.station": "Только станция",
   "discord.status.by": "{0} — {1}",
   "discord.status.at": "{0} на {1}",
-  "discord.status.on_sonos": "{0} на Sonos"
+  "discord.status.on_sonos": "{0} на Sonos",
+  "settings.discord.show_sonosdesk_hint": "Если выключено, «SonosDesk» нигде не появляется: вместо «Слушает SonosDesk» указывается станция или исполнитель, а у изображения нет ссылки. При «Без изображения» Discord показывает значок приложения."
 }

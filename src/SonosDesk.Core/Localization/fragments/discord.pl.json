@@ -12,8 +12,8 @@
   "settings.discord.image.none": "Bez obrazu",
   "settings.discord.show_station": "Pokazuj stację lub album",
   "settings.discord.show_time": "Pokazuj czas (gdy długość utworu jest znana)",
-  "settings.discord.link_hint": "Bez stacji radiowej wiersz statusu pokazuje tytuł. „SonosDesk” pojawia się – jeśli włączone – tylko po najechaniu na obraz i prowadzi do strony projektu.",
-  "settings.discord.show_sonosdesk": "Pokazuj „SonosDesk” przy obrazie (z linkiem)",
+  "settings.discord.link_hint": "Bez stacji radiowej wiersz statusu pokazuje tytuł.",
+  "settings.discord.show_sonosdesk": "Pokazuj „SonosDesk” w Discordzie",
   "settings.discord.status": "Wiersz statusu",
   "settings.discord.status.title": "Tytuł",
   "settings.discord.status.song": "Tytuł wykonawcy w stacji",
@@ -21,5 +21,6 @@
   "settings.discord.status.station": "Tylko stacja",
   "discord.status.by": "{0} – {1}",
   "discord.status.at": "{0} w {1}",
-  "discord.status.on_sonos": "{0} na Sonos"
+  "discord.status.on_sonos": "{0} na Sonos",
+  "settings.discord.show_sonosdesk_hint": "Po wyłączeniu „SonosDesk” nie pojawia się nigdzie: zamiast „Słucha SonosDesk” widać stację lub wykonawcę, a obraz nie ma linku. Przy „Brak obrazu” Discord pokazuje ikonę aplikacji."
 }
