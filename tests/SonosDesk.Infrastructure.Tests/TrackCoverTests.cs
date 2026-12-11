@@ -34,6 +34,60 @@ public class TrackCoverTests
     public void NoCoverWithoutArtistAndTitleMatch(string artist, string title) =>
         Assert.Null(ITunesArtworkResolver.PickCover(Encoding.UTF8.GetBytes(Results), artist, title));
 
+    [Theory]
+    [InlineData("NANCY FRANCK UND LORENZ BÜFFEL", "UFO")] // capitals from the station
+    [InlineData("Nancy Franck und Lorenz Büffel", "Ufo")]
+    [InlineData("Lorenz Büffel", "UFO (Radio Edit)")]
+    public void MatchesArtistsRegardlessOfCase(string artist, string title)
+    {
+        const string json = """
+            {"resultCount":1,"results":[
+              {"artistName":"Nancy Franck & Lorenz Büffel","trackName":"Ufo","artworkUrl100":"https://is1-ssl.mzstatic.com/image/thumb/u/1.jpg/100x100bb.jpg"}
+            ]}
+            """;
+
+        Assert.NotNull(ITunesArtworkResolver.PickCover(Encoding.UTF8.GetBytes(json), artist, title));
+    }
+
+    [Theory]
+    [InlineData("A UND B", new[] { "A", "B" })]
+    [InlineData("A FEAT. B", new[] { "A", "B" })]
+    [InlineData("A x B, C", new[] { "A", "B", "C" })]
+    [InlineData("A/B", new[] { "A", "B" })]
+    [InlineData("Undercover", new[] { "Undercover" })] // no split inside words
+    public void SplitsArtistsIgnoringCase(string artist, string[] expected) =>
+        Assert.Equal(expected, ITunesArtworkResolver.SplitArtists(artist));
+
+    [Theory]
+    [InlineData("http://zeno.fm/favicon.ico", "https://zeno.fm/favicon.ico")]
+    [InlineData("http://www.rmf.fm/a/icon.png?v=2", "https://www.rmf.fm/a/icon.png?v=2")]
+    [InlineData("https://example.com/a.png", "https://example.com/a.png")]
+    [InlineData("http://192.168.1.20:1400/getaa?u=x", "http://192.168.1.20:1400/getaa?u=x")] // Sonos speaker stays as is
+    [InlineData("http://example.com:8080/a.png", "http://example.com:8080/a.png")] // custom port: no guessing
+    public void StationLogosPreferHttps(string url, string expected) =>
+        Assert.Equal(expected, Networking.AlbumArtService.PreferHttps(new Uri(url)).AbsoluteUri);
+
+    [Fact]
+    public async Task HttpLogoIsFetchedOverHttps()
+    {
+        Uri? asked = null;
+        var handler = new FakeHttpHandler(request =>
+        {
+            asked = request.RequestUri;
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A]) };
+            response.Content.Headers.ContentType = new("image/png");
+            return response;
+        });
+        var art = new Networking.AlbumArtService(
+            new Networking.GuardedHttpClient(handler, Networking.DeviceUrlValidator.ValidateArtworkUrl, TimeSpan.FromSeconds(1), NullLogger.Instance),
+            NullLogger<Networking.AlbumArtService>.Instance);
+
+        var image = await art.GetAlbumArtAsync(new Uri("http://www.skyradio.nl/favicon.ico"));
+
+        Assert.NotNull(image);
+        Assert.Equal("https://www.skyradio.nl/favicon.ico", asked?.AbsoluteUri);
+    }
+
     [Fact]
     public void BrokenJsonGivesNoCover() =>
         Assert.Null(ITunesArtworkResolver.PickCover("{not json"u8.ToArray(), "Alok", "The Heat"));
