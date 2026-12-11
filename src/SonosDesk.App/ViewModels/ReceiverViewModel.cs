@@ -391,6 +391,7 @@ public sealed partial class ReceiverViewModel : ViewModelBase, IDisposable
 
     public async Task PlayStationAsync(RadioStation station)
     {
+        _playError = null;
         IsBuffering = true;
         LastStation = station;
         try
@@ -401,11 +402,13 @@ public sealed partial class ReceiverViewModel : ViewModelBase, IDisposable
         }
         catch (SonosException ex)
         {
+            _playError = ex.Message;
             Notifier.Show(ex.Message, ex.Kind == SonosErrorKind.NotSupported ? NotificationSeverity.Warning : NotificationSeverity.Error);
         }
         catch (OperationCanceledException)
         {
-            Notifier.ShowError(L.T("vm.timeout"));
+            _playError = L.T("vm.timeout");
+            Notifier.ShowError(_playError);
         }
         finally
         {
@@ -458,6 +461,8 @@ public sealed partial class ReceiverViewModel : ViewModelBase, IDisposable
         }
     }
 
+    private string? _playError;
+
     private void Apply(ReceiverStatus status)
     {
         HasStatus = true;
@@ -483,6 +488,12 @@ public sealed partial class ReceiverViewModel : ViewModelBase, IDisposable
             var code => _inputs.FirstOrDefault(i => i.Code == code)?.Name ?? PioneerProtocol.DefaultInputName(code),
         };
         IsPlaying = _client.IsPlayingRelayStream(Config, status);
+        if (IsPlaying && _playError is not null)
+        {
+            // The receiver answered late but plays after all: the error no longer applies.
+            Notifier.DismissIf(_playError);
+            _playError = null;
+        }
         StationName = IsPlaying ? _client.CurrentStationName(Config) : null;
         SongTitle = IsPlaying ? _client.CurrentSongTitle(Config) : null;
         if (IsPlaying && StationName is not null && LastStation is null)

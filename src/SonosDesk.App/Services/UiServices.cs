@@ -96,6 +96,15 @@ public sealed partial class UserNotifier : ObservableObject
 
     public void ShowError(string message) => Show(message, NotificationSeverity.Error);
 
+    // Hides the message only if it is still the one shown (a newer message stays).
+    public void DismissIf(string? message)
+    {
+        if (IsOpen && message is not null && string.Equals(Message, message, StringComparison.Ordinal))
+        {
+            Dismiss();
+        }
+    }
+
     [RelayCommand]
     public void Dismiss()
     {

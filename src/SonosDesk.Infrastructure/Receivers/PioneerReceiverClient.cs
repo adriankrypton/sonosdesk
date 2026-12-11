@@ -36,7 +36,8 @@ public sealed class PioneerReceiverClient : IReceiverClient, IDisposable
         var http = new GuardedHttpClient(
             GuardedHttpClient.CreateHandler(NetworkAddressPolicy.IsLocalNetworkAddress, useProxy: false),
             ValidateReceiverUrl,
-            TimeSpan.FromSeconds(5),
+            // Switching to the network input, a VSX may take several seconds to answer SetAVTransportURI.
+            TimeSpan.FromSeconds(10),
             loggers.CreateLogger<GuardedHttpClient>());
         _ipControl = ipControl;
         _http = http;
@@ -355,13 +356,33 @@ public sealed class PioneerReceiverClient : IReceiverClient, IDisposable
             // Nothing was playing.
         }
 
-        await _soap.InvokeAsync(
-            control,
-            AvTransport,
-            "SetAVTransportURI",
-            [new("InstanceID", "0"), new("CurrentURI", registration.Url.AbsoluteUri), new("CurrentURIMetaData", BuildMetadata(title, stationName, registration))],
-            cancellationToken).ConfigureAwait(false);
-        await _soap.InvokeAsync(control, AvTransport, "Play", [new("InstanceID", "0"), new("Speed", "1")], cancellationToken).ConfigureAwait(false);
+        // A slow answer is not a failure: the receiver often carries the command out anyway. Whether it
+        // really plays shows when it fetches the stream from the relay below.
+        SonosException? slow = null;
+        try
+        {
+            await _soap.InvokeAsync(
+                control,
+                AvTransport,
+                "SetAVTransportURI",
+                [new("InstanceID", "0"), new("CurrentURI", registration.Url.AbsoluteUri), new("CurrentURIMetaData", BuildMetadata(title, stationName, registration))],
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (SonosException ex) when (ex.Kind == SonosErrorKind.Timeout)
+        {
+            _logger.LogInformation("{Receiver} answered SetAVTransportURI late; waiting for it to fetch the stream", receiver.Name);
+            slow = ex;
+        }
+
+        try
+        {
+            await _soap.InvokeAsync(control, AvTransport, "Play", [new("InstanceID", "0"), new("Speed", "1")], cancellationToken).ConfigureAwait(false);
+        }
+        catch (SonosException ex) when (ex.Kind == SonosErrorKind.Timeout || slow is not null)
+        {
+            _logger.LogInformation("{Receiver} answered Play late or not at all: {Message}", receiver.Name, ex.Message);
+            slow ??= ex;
+        }
 
         if (_streams.TryGetValue(receiver.Host, out var previous) && previous.Url != registration.Url)
         {
@@ -371,6 +392,11 @@ public sealed class PioneerReceiverClient : IReceiverClient, IDisposable
         _streams[receiver.Host] = (registration.Url, Branding.StripVia(stationName));
         if (!await _relay.WaitForClientAsync(registration.Url, ClientWait, cancellationToken).ConfigureAwait(false))
         {
+            if (slow is not null)
+            {
+                throw slow; // it never answered in time and never came for the stream
+            }
+
             // Usually the firewall (or macOS local network privacy) blocks the receiver's connection to SonosDesk.
             throw new SonosException(
                 SonosErrorKind.Unreachable,

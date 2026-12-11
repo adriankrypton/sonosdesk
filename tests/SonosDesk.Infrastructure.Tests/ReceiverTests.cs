@@ -209,6 +209,30 @@ public class PioneerClientTests
     }
 
     [Fact]
+    public async Task Late_answer_is_no_error_when_the_receiver_fetches_the_stream()
+    {
+        var (client, soap, _) = Create(new FakeReceiverDevice());
+        soap.Handlers["SetAVTransportURI"] = _ => throw new SonosException(SonosErrorKind.Timeout, "slow");
+
+        await client.PlayStreamAsync(Receiver, new Uri("http://radio.example/live"), "1LIVE");
+
+        Assert.Equal(["Stop", "SetAVTransportURI", "Play"], soap.Calls.Select(c => c.Action));
+        Assert.Equal("1LIVE", client.CurrentStationName(Receiver));
+    }
+
+    [Fact]
+    public async Task Late_answer_without_the_receiver_fetching_the_stream_is_a_timeout()
+    {
+        var (client, soap, relay) = Create(new FakeReceiverDevice());
+        soap.Handlers["SetAVTransportURI"] = _ => throw new SonosException(SonosErrorKind.Timeout, "slow");
+        relay.ClientConnects = false;
+
+        var error = await Assert.ThrowsAsync<SonosException>(() => client.PlayStreamAsync(Receiver, new Uri("http://radio.example/live"), "1LIVE"));
+
+        Assert.Equal(SonosErrorKind.Timeout, error.Kind);
+    }
+
+    [Fact]
     public async Task Receiver_in_standby_is_switched_on_before_playing()
     {
         var device = new FakeReceiverDevice { IsOn = false };
