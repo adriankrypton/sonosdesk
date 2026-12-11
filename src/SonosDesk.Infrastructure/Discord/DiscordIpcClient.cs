@@ -161,8 +161,19 @@ public sealed class DiscordIpcClient : IDiscordPresenceClient
         return null;
     }
 
-    internal static byte[] BuildHandshake(string applicationId) =>
-        JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, object> { ["v"] = 1, ["client_id"] = applicationId });
+    internal static byte[] BuildHandshake(string applicationId)
+    {
+        using var buffer = new MemoryStream();
+        using (var w = new Utf8JsonWriter(buffer))
+        {
+            w.WriteStartObject();
+            w.WriteNumber("v", 1);
+            w.WriteString("client_id", applicationId);
+            w.WriteEndObject();
+        }
+
+        return buffer.ToArray();
+    }
 
     internal static byte[] BuildSetActivity(int processId, DiscordActivity? activity, string nonce)
     {

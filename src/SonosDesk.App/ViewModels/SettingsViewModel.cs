@@ -75,6 +75,14 @@ public sealed partial class SettingsViewModel : ViewModelBase
         new(DiscordImage.None, L.T("settings.discord.image.none")),
     ];
 
+    public IReadOnlyList<Option<DiscordStatusLine>> DiscordStatusLines =>
+    [
+        new(DiscordStatusLine.Title, L.T("settings.discord.status.title")),
+        new(DiscordStatusLine.SongAtStation, L.T("settings.discord.status.song")),
+        new(DiscordStatusLine.StationOnSonos, L.T("settings.discord.status.station_sonos")),
+        new(DiscordStatusLine.Station, L.T("settings.discord.status.station")),
+    ];
+
     public IReadOnlyList<Option<SonosBackendKind>> Backends =>
     [
         new(SonosBackendKind.LocalUpnp, L.T("settings.backend.local_upnp")),
@@ -113,6 +121,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial Option<DiscordImage>? SelectedDiscordImage { get; set; }
+
+    [ObservableProperty]
+    public partial Option<DiscordStatusLine>? SelectedDiscordStatusLine { get; set; }
 
     [ObservableProperty]
     public partial bool DiscordShowStation { get; set; }
@@ -227,6 +238,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(Languages));
         OnPropertyChanged(nameof(Themes));
         OnPropertyChanged(nameof(DiscordImages));
+        OnPropertyChanged(nameof(DiscordStatusLines));
         OnPropertyChanged(nameof(Backends));
         OnPropertyChanged(nameof(StepKinds));
         var languages = Languages;
@@ -243,6 +255,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         DiscordPresence = s.DiscordPresence;
         DiscordApplicationId = s.DiscordApplicationId ?? string.Empty;
         SelectedDiscordImage = DiscordImages.First(o => o.Value == s.DiscordImage);
+        SelectedDiscordStatusLine = DiscordStatusLines.First(o => o.Value == s.DiscordStatusLine);
         DiscordShowStation = s.DiscordShowStation;
         DiscordShowTime = s.DiscordShowTime;
         DiscordShowSonosDesk = s.DiscordShowSonosDesk;
@@ -446,6 +459,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
                     LookUpTrackCovers = LookUpTrackCovers,
                     DiscordPresence = DiscordPresence,
                     DiscordImage = SelectedDiscordImage?.Value ?? DiscordImage.CoverWithLogo,
+                    DiscordStatusLine = SelectedDiscordStatusLine?.Value ?? DiscordStatusLine.Title,
                     DiscordShowStation = DiscordShowStation,
                     DiscordShowTime = DiscordShowTime,
                     DiscordShowSonosDesk = DiscordShowSonosDesk,

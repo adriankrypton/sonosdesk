@@ -12,6 +12,14 @@
   "settings.discord.image.none": "Nessuna immagine",
   "settings.discord.show_station": "Mostra stazione o album",
   "settings.discord.show_time": "Mostra durata (se la lunghezza del brano è nota)",
-  "settings.discord.link_hint": "Lo stato mostra il titolo del brano. Se attivo, «SonosDesk» appare solo passando il mouse sull'immagine e porta alla pagina del progetto.",
-  "settings.discord.show_sonosdesk": "Mostra «SonosDesk» sull'immagine (con link)"
+  "settings.discord.link_hint": "Senza emittente radio, la riga di stato mostra il titolo. «SonosDesk» appare – se attivato – solo passando sopra l’immagine e rimanda alla pagina del progetto.",
+  "settings.discord.show_sonosdesk": "Mostra «SonosDesk» sull'immagine (con link)",
+  "settings.discord.status": "Riga di stato",
+  "settings.discord.status.title": "Titolo",
+  "settings.discord.status.song": "Titolo di artista su emittente",
+  "settings.discord.status.station_sonos": "Emittente su Sonos",
+  "settings.discord.status.station": "Solo emittente",
+  "discord.status.by": "{0} di {1}",
+  "discord.status.at": "{0} su {1}",
+  "discord.status.on_sonos": "{0} su Sonos"
 }

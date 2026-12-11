@@ -134,7 +134,10 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             group.ShareableCover,
             group.ShareableLogo,
             group.IsRadio ? null : group.Position,
-            group.IsRadio ? null : group.Duration);
+            group.IsRadio ? null : group.Duration)
+        {
+            Station = group.IsRadio ? group.StationName : null,
+        };
     }
 
     public UserNotifier Notifications => Notifier;

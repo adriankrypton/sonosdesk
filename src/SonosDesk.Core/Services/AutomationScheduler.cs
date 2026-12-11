@@ -43,28 +43,34 @@ public sealed class AutomationScheduler : IAsyncDisposable
         }
 
         _lastCheckLocal = _time.GetLocalNow().DateTime;
-        _cts = new CancellationTokenSource();
-        _loop = Task.Run(() => RunAsync(_cts.Token));
+        var cts = new CancellationTokenSource();
+        var token = cts.Token; // taken now: a dispose right after Start clears _cts before the task runs
+        _cts = cts;
+        _loop = Task.Run(() => RunAsync(token));
     }
 
+    // Safe to call twice: the app stops the scheduler on exit and the service container disposes it again.
+    // A second CancelAsync on the disposed source used to throw and abort the shutdown.
     public async ValueTask DisposeAsync()
     {
-        if (_cts is null || _loop is null)
+        var cts = Interlocked.Exchange(ref _cts, null);
+        var loop = _loop;
+        if (cts is null || loop is null)
         {
             return;
         }
 
-        await _cts.CancelAsync().ConfigureAwait(false);
+        await cts.CancelAsync().ConfigureAwait(false);
         try
         {
-            await _loop.ConfigureAwait(false);
+            await loop.ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
             // Expected on shutdown.
         }
 
-        _cts.Dispose();
+        cts.Dispose();
     }
 
     public static bool IsDue(AutomationRule rule, DateTime previous, DateTime now)

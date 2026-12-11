@@ -12,6 +12,14 @@
   "settings.discord.image.none": "No picture",
   "settings.discord.show_station": "Show station or album",
   "settings.discord.show_time": "Show time (when the song length is known)",
-  "settings.discord.link_hint": "The status shows the song title. If turned on, \"SonosDesk\" only appears when hovering over the picture and links to the project page.",
-  "settings.discord.show_sonosdesk": "Show \"SonosDesk\" on the picture (with link)"
+  "settings.discord.link_hint": "Without a radio station the status line shows the title. “SonosDesk” appears – if turned on – only when hovering over the picture and links to the project page.",
+  "settings.discord.show_sonosdesk": "Show \"SonosDesk\" on the picture (with link)",
+  "settings.discord.status": "Status line",
+  "settings.discord.status.title": "Title",
+  "settings.discord.status.song": "Title by artist on station",
+  "settings.discord.status.station_sonos": "Station on Sonos",
+  "settings.discord.status.station": "Station only",
+  "discord.status.by": "{0} by {1}",
+  "discord.status.at": "{0} on {1}",
+  "discord.status.on_sonos": "{0} on Sonos"
 }
