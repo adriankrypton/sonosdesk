@@ -32,8 +32,7 @@ lassen sich wie ein Sonos-Raum steuern.
 ### Warum SonosDesk
 
 Ich habe SonosDesk gebaut, weil ich mehr Funktionen wollte, als die Standard-Sonos-App bietet – und in meiner
-eigenen App kann ich meinen Ideen freien Lauf lassen. Entstanden ist sie zusammen mit Claude (der KI von
-Anthropic) als Co-Autor: Ich bestimme, was sie können und wie sie sich anfühlen soll, Claude hilft beim Bauen.
+eigenen App kann ich meinen Ideen freien Lauf lassen.
 
 > SonosDesk ist ein unabhängiges Community-Projekt und steht in keiner Verbindung zu Sonos, Inc.; es wird
 > von Sonos weder unterstützt noch empfohlen. „Sonos“ ist eine Marke von Sonos, Inc.
