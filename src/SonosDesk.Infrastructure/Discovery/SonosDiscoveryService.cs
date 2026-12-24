@@ -51,6 +51,8 @@ public sealed class SonosDiscoveryService : ISonosDiscoveryService
     private CancellationTokenSource? _cts;
     private Task? _loop;
     private Task? _listener;
+    private volatile CancellationTokenSource? _listenRound;
+    private static readonly TimeSpan ListenerRetry = TimeSpan.FromSeconds(30);
     private volatile bool _fullRoundRequested;
     private bool _knownDevicesDirty;
 
@@ -121,7 +123,7 @@ public sealed class SonosDiscoveryService : ISonosDiscoveryService
         _loop = Task.Run(() => RunLoopAsync(_cts.Token), CancellationToken.None);
         if (_options.ListenForNotifications)
         {
-            _listener = Task.Run(() => _transport.ListenForNotificationsAsync(OnNotificationAsync, _cts.Token), CancellationToken.None);
+            _listener = Task.Run(() => ListenAsync(_cts.Token), CancellationToken.None);
         }
     }
 
@@ -632,6 +634,43 @@ public sealed class SonosDiscoveryService : ISonosDiscoveryService
         }
     }
 
+    // Listens on the interfaces that exist right now, so it starts over after a network change and tries again
+    // when there was no network or the socket failed.
+    private async Task ListenAsync(CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            using var round = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            _listenRound = round;
+            try
+            {
+                await _transport.ListenForNotificationsAsync(OnNotificationAsync, round.Token).ConfigureAwait(false);
+                await Task.Delay(ListenerRetry, _time, round.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // Network change (start over) or shutdown.
+            }
+            catch (Exception ex) when (ex is System.Net.Sockets.SocketException or ObjectDisposedException)
+            {
+                _logger.LogDebug("SSDP listener ended: {Message}", ex.Message);
+                await Task.Delay(ListenerRetry, _time, ct).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private void RestartListener()
+    {
+        try
+        {
+            _listenRound?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The next round has already begun.
+        }
+    }
+
     private void OnNetworkChanged(object? sender, EventArgs e)
     {
         _logger.LogInformation("Network change detected; scheduling discovery");
@@ -646,6 +685,7 @@ public sealed class SonosDiscoveryService : ISonosDiscoveryService
             _ =>
             {
                 _fullRoundRequested = true;
+                RestartListener();
                 try
                 {
                     _wake.Release();

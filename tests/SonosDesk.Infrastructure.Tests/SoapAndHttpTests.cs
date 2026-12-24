@@ -262,6 +262,22 @@ public class DeviceDescriptionClientTests
 public class AlbumArtServiceTests
 {
     [Fact]
+    public async Task A_website_cannot_redirect_into_the_local_network()
+    {
+        var handler = new FakeHttpHandler(_ =>
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.Redirect);
+            response.Headers.Location = new Uri("http://192.168.1.1/reboot");
+            return response;
+        });
+        using var http = new GuardedHttpClient(handler, DeviceUrlValidator.ValidateArtworkUrl, TimeSpan.FromSeconds(5), NullLogger.Instance);
+
+        await Assert.ThrowsAsync<SonosException>(() => http.GetAsync(new Uri("https://logo.example/a.png"), 1000));
+
+        Assert.Single(handler.Requests);
+    }
+
+    [Fact]
     public async Task Caches_images_and_rejects_non_images()
     {
         var jpeg = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10 };

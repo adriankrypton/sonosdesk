@@ -1,7 +1,7 @@
 {
   "settings.discord.title": "Discord",
   "settings.discord.enable": "Im Discord-Status zeigen, was gerade läuft",
-  "settings.discord.enable_hint": "Zeigt Titel und Interpret des im Fenster gewählten Raums als „Hört …“ in der Discord-App auf diesem PC, nur während der Wiedergabe. Beta: Discord muss auf diesem PC laufen.",
+  "settings.discord.enable_hint": "Zeigt Titel und Interpret des im Fenster gewählten Raums oder Receivers als „Hört …“ in der Discord-App auf diesem PC, nur während der Wiedergabe. Beta: Discord muss auf diesem PC laufen.",
   "settings.discord.app_id": "Eigene Discord-Anwendung (optional)",
   "settings.discord.app_id_hint": "Leer lassen, dann wird die SonosDesk-Anwendung verwendet. Für einen anderen Namen eine eigene Anwendung anlegen und ihre Application ID eintragen:",
   "settings.discord.beta": "Beta",
@@ -13,6 +13,7 @@
   "settings.discord.show_station": "Sender bzw. Album anzeigen",
   "settings.discord.show_time": "Laufzeit anzeigen (wenn die Songlänge bekannt ist)",
   "settings.discord.link_hint": "Bei Musik ohne Radiosender steht in der Statuszeile der Titel.",
+  "settings.discord.mask": "Schimpfwörter zensieren (H*******n)",
   "settings.discord.show_sonosdesk": "„SonosDesk“ in Discord zeigen",
   "settings.discord.status": "Statuszeile",
   "settings.discord.status.title": "Titel",

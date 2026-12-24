@@ -67,7 +67,7 @@ public sealed class UdpSsdpTransport(INetworkInterfaceProvider interfaces, ILogg
         }
         catch (SocketException ex)
         {
-            logger.LogInformation("SSDP notifications unavailable (port {Port} not shareable): {Message}", SsdpPort, ex.Message);
+            logger.LogDebug("SSDP notifications unavailable (port {Port} not shareable): {Message}", SsdpPort, ex.Message);
             return;
         }
 
@@ -90,7 +90,7 @@ public sealed class UdpSsdpTransport(INetworkInterfaceProvider interfaces, ILogg
 
             if (joined == 0)
             {
-                logger.LogInformation("SSDP notifications unavailable: no interface joined the multicast group");
+                logger.LogDebug("SSDP notifications unavailable: no interface joined the multicast group");
                 return;
             }
 

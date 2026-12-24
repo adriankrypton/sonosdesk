@@ -123,7 +123,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public partial Option<DiscordImage>? SelectedDiscordImage { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DiscordStatusNeedsStation))]
     public partial Option<DiscordStatusLine>? SelectedDiscordStatusLine { get; set; }
+
+    // These status lines name the station; without one Discord shows the title.
+    public bool DiscordStatusNeedsStation => SelectedDiscordStatusLine is { Value: not DiscordStatusLine.Title };
 
     [ObservableProperty]
     public partial bool DiscordShowStation { get; set; }
@@ -133,6 +137,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial bool DiscordShowSonosDesk { get; set; }
+
+    [ObservableProperty]
+    public partial bool DiscordMaskSwearWords { get; set; }
 
     [ObservableProperty]
     public partial bool CheckForUpdates { get; set; }
@@ -259,6 +266,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         DiscordShowStation = s.DiscordShowStation;
         DiscordShowTime = s.DiscordShowTime;
         DiscordShowSonosDesk = s.DiscordShowSonosDesk;
+        DiscordMaskSwearWords = s.DiscordMaskSwearWords;
         CheckForUpdates = s.CheckForUpdates;
         VolumeFadeSeconds = s.VolumeFadeMilliseconds / 1000.0;
         WindowsMediaControls = s.WindowsMediaControls;
@@ -289,6 +297,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
         {
             RoomNames.Add(d);
         }
+
+        OnPropertyChanged(nameof(DefaultRoom)); // the editable box loses its text while the list is rebuilt
 
         Profiles.Clear();
         foreach (var profile in s.VolumeProfiles)
@@ -463,6 +473,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
                     DiscordShowStation = DiscordShowStation,
                     DiscordShowTime = DiscordShowTime,
                     DiscordShowSonosDesk = DiscordShowSonosDesk,
+                    DiscordMaskSwearWords = DiscordMaskSwearWords,
                     DiscordApplicationId = string.IsNullOrWhiteSpace(DiscordApplicationId) ? null : DiscordApplicationId.Trim(),
                     CheckForUpdates = CheckForUpdates,
                     VolumeFadeMilliseconds = (int)Math.Round(VolumeFadeSeconds * 1000),

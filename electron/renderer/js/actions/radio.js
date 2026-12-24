@@ -262,7 +262,7 @@ export function pickLogo(station) {
 
 // Own logo from a web address: fetched once through the app's image proxy, scaled and kept locally.
 export async function logoFromUrl(station) {
-  const value = await promptDialog({ title: t('radio.logo_url_title'), hint: t('radio.logo_url_hint', station.name), value: '' });
+  const value = await promptDialog({ title: t('radio.logo_url_title'), hint: t('radio.logo_url_hint', station.name), value: '', maxLength: 2000 });
   const url = value?.trim();
   if (!url) {
     return;

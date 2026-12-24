@@ -82,7 +82,23 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="40" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
+                        <Button Grid.Column="3" Margin="8,0,0,0" Content="&#xE7E8;" Command="{Binding TogglePowerCommand}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
+                                    <Setter Property="ToolTip" Value="{l:T receiver.power_on}" />
+                                    <Setter Property="AutomationProperties.Name" Value="{l:T receiver.power_on}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsOn}" Value="True">
+                                            <Setter Property="ToolTip" Value="{l:T receiver.power_off}" />
+                                            <Setter Property="AutomationProperties.Name" Value="{l:T receiver.power_off}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
                         <Button Style="{StaticResource IconButtonStyle}" Content="{Binding IsMuted, Converter={StaticResource MuteGlyph}}"
                                 Command="{Binding ToggleMuteCommand}" ToolTip="{l:T np.mute_tooltip}" AutomationProperties.Name="{l:T np.mute}" />
                         <Slider Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Minimum="0" Maximum="100"

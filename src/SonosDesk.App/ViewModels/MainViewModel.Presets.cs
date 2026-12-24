@@ -119,6 +119,8 @@ public sealed partial class RoomPresetViewModel : ObservableObject
 
     public string RoomsText => string.Join(", ", Preset.Rooms);
 
+    public override string ToString() => Name;
+
     public Brush Brush { get; }
 
     [ObservableProperty]

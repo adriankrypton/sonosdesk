@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using SonosDesk.Core.Interfaces;
 using SonosDesk.Core.Localization;
@@ -13,7 +14,8 @@ public sealed record QuickActionResult(string ActionName, int StepsSucceeded, IR
 
 public interface IQuickActionExecutor
 {
-    Task<QuickActionResult> ExecuteAsync(QuickAction action, string? activeRoom, CancellationToken cancellationToken = default);
+    // activeReceiver: the receiver in use, if any; steps without a room that a receiver can do go there.
+    Task<QuickActionResult> ExecuteAsync(QuickAction action, string? activeRoom, CancellationToken cancellationToken = default, string? activeReceiver = null);
 
     Task<int> PauseAllAsync(CancellationToken cancellationToken = default);
 
@@ -41,6 +43,127 @@ public sealed class QuickActionExecutor(
             ? null
             : configuration.Current.Receivers.FirstOrDefault(r => string.Equals(r.Name, name.Trim(), StringComparison.CurrentCultureIgnoreCase));
 
+    private readonly ConcurrentDictionary<string, string> _lastStations = new(StringComparer.Ordinal);
+
+    private static bool IsReceiverStep(QuickActionStepKind kind) => kind
+        is QuickActionStepKind.Play or QuickActionStepKind.Pause or QuickActionStepKind.TogglePlayPause
+        or QuickActionStepKind.SetVolume or QuickActionStepKind.AdjustVolume or QuickActionStepKind.ApplyVolumeProfile
+        or QuickActionStepKind.PlayRadioStation;
+
+    // The steps a receiver can do like a room. False: not a step for a receiver.
+    private async Task<bool> TryExecuteOnReceiverAsync(ReceiverConfig receiver, QuickActionStep step, CancellationToken ct)
+    {
+        switch (step.Kind)
+        {
+            case QuickActionStepKind.Play:
+                if (!await IsReceiverPlayingAsync(receiver, ct).ConfigureAwait(false))
+                {
+                    await ResumeReceiverAsync(receiver, ct).ConfigureAwait(false);
+                }
+
+                return true;
+            case QuickActionStepKind.Pause:
+                await PauseReceiverAsync(receiver, ct).ConfigureAwait(false);
+                return true;
+            case QuickActionStepKind.TogglePlayPause:
+                if (!await PauseReceiverAsync(receiver, ct).ConfigureAwait(false))
+                {
+                    await ResumeReceiverAsync(receiver, ct).ConfigureAwait(false);
+                }
+
+                return true;
+            case QuickActionStepKind.AdjustVolume:
+                var delta = RequireValue(step);
+                var status = await receivers!.GetStatusAsync(receiver, ct).ConfigureAwait(false);
+                if (status.VolumeStep is not { } current)
+                {
+                    throw new SonosException(SonosErrorKind.Unreachable, L.F("receiver.unreachable", receiver.Name));
+                }
+
+                var volume = VolumeState.Clamp(PioneerProtocol.StepToPercent(current) + delta);
+                await receivers.SetVolumeStepAsync(receiver, PioneerProtocol.PercentToStep(volume), ct).ConfigureAwait(false);
+                return true;
+            case QuickActionStepKind.PlayRadioStation:
+                var name = step.Argument
+                    ?? throw new SonosException(SonosErrorKind.Rejected, L.T("core.quick.station_missing_name"));
+                await PlayOnReceiverAsync(receiver, FindStation(name), ct).ConfigureAwait(false);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private async Task<bool> IsReceiverPlayingAsync(ReceiverConfig receiver, CancellationToken ct) =>
+        receivers!.IsPlayingRelayStream(receiver, await receivers.GetStatusAsync(receiver, ct).ConfigureAwait(false));
+
+    // Stops only what SonosDesk plays there. True when something was playing.
+    private async Task<bool> PauseReceiverAsync(ReceiverConfig receiver, CancellationToken ct)
+    {
+        if (!await IsReceiverPlayingAsync(receiver, ct).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        if (receivers!.CurrentStationName(receiver) is { } station)
+        {
+            _lastStations[receiver.Id] = station;
+        }
+
+        await receivers.StopAsync(receiver, ct).ConfigureAwait(false);
+        return true;
+    }
+
+    // Live radio cannot be resumed: the last station starts again, or the first saved one.
+    private Task ResumeReceiverAsync(ReceiverConfig receiver, CancellationToken ct)
+    {
+        var stations = configuration.Current.RadioStations;
+        var last = receivers!.CurrentStationName(receiver) ?? _lastStations.GetValueOrDefault(receiver.Id);
+        var station = stations.FirstOrDefault(s => string.Equals(Branding.StripVia(s.Name), last, StringComparison.CurrentCultureIgnoreCase))
+            ?? stations.FirstOrDefault()
+            ?? throw new SonosException(SonosErrorKind.NotFound, L.T("core.quick.station_missing_name"));
+        return PlayOnReceiverAsync(receiver, station, ct);
+    }
+
+    private Task PlayOnReceiverAsync(ReceiverConfig receiver, SavedRadioStation station, CancellationToken ct) =>
+        receivers!.PlayStreamAsync(receiver, new Uri(station.StreamUrl), station.Name, ct);
+
+    private SavedRadioStation FindStation(string name) =>
+        configuration.Current.RadioStations.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.CurrentCultureIgnoreCase))
+            ?? throw new SonosException(SonosErrorKind.NotFound, L.F("core.quick.station_not_found", name));
+
+    private async Task<int> PauseReceiversAsync(List<string> failures, CancellationToken ct)
+    {
+        if (receivers is null)
+        {
+            return 0;
+        }
+
+        // Only receivers SonosDesk started a stream on; the others are not asked, they may be switched off.
+        var results = await Task.WhenAll(configuration.Current.Receivers
+            .Where(r => receivers.CurrentStationName(r) is not null)
+            .Select(async receiver =>
+            {
+                try
+                {
+                    return await PauseReceiverAsync(receiver, ct).ConfigureAwait(false);
+                }
+                catch (SonosException ex) when (ex.Kind == SonosErrorKind.DeviceRejected)
+                {
+                    return false; // stopped in the meantime
+                }
+                catch (SonosException ex)
+                {
+                    lock (failures)
+                    {
+                        failures.Add($"{receiver.Name}: {ex.Message}");
+                    }
+
+                    return false;
+                }
+            })).ConfigureAwait(false);
+        return results.Count(r => r);
+    }
+
     private Task FadeReceiverAsync(ReceiverConfig receiver, int target, TimeSpan duration, CancellationToken ct) => FadeAsync(
         async c => await receivers!.GetStatusAsync(receiver, c).ConfigureAwait(false) is { VolumeStep: { } step }
             ? new VolumeState(PioneerProtocol.StepToPercent(step), false)
@@ -50,7 +173,7 @@ public sealed class QuickActionExecutor(
         duration,
         ct);
 
-    public async Task<QuickActionResult> ExecuteAsync(QuickAction action, string? activeRoom, CancellationToken cancellationToken = default)
+    public async Task<QuickActionResult> ExecuteAsync(QuickAction action, string? activeRoom, CancellationToken cancellationToken = default, string? activeReceiver = null)
     {
         ArgumentNullException.ThrowIfNull(action);
         var errors = new List<string>();
@@ -61,7 +184,7 @@ public sealed class QuickActionExecutor(
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                await ExecuteStepAsync(step, activeRoom, cancellationToken).ConfigureAwait(false);
+                await ExecuteStepAsync(step, activeReceiver is not null && IsReceiverStep(step.Kind) ? activeReceiver : activeRoom, cancellationToken).ConfigureAwait(false);
                 succeeded++;
             }
             catch (SonosException ex)
@@ -76,9 +199,17 @@ public sealed class QuickActionExecutor(
 
     public async Task<int> PauseAllAsync(CancellationToken cancellationToken = default)
     {
-        var topology = await GetTopologyAsync(cancellationToken).ConfigureAwait(false);
-        var paused = 0;
         var failures = new List<string>();
+        var paused = await PauseReceiversAsync(failures, cancellationToken).ConfigureAwait(false);
+        SonosTopology topology;
+        try
+        {
+            topology = await GetTopologyAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (SonosException) when (paused > 0)
+        {
+            return paused; // no Sonos at all, only receivers
+        }
 
         var tasks = topology.Groups.Select(async group =>
         {
@@ -141,6 +272,7 @@ public sealed class QuickActionExecutor(
             }
         }
 
+        var missing = new List<string>();
         foreach (var room in profile.Rooms)
         {
             if (FindReceiver(room.Room) is { } receiver)
@@ -149,12 +281,23 @@ public sealed class QuickActionExecutor(
                 continue;
             }
 
-            var player = TopologyResolver.ResolveRoom(topology, room.Room);
-            fades.Add(FadePlayerAsync(player.Id, room.Volume, fade, cancellationToken));
+            try
+            {
+                var player = TopologyResolver.ResolveRoom(topology, room.Room);
+                fades.Add(FadePlayerAsync(player.Id, room.Volume, fade, cancellationToken));
+            }
+            catch (SonosException ex)
+            {
+                missing.Add(ex.Message); // a switched-off speaker must not keep the other rooms from their volume
+            }
         }
 
         // All rooms fade at the same time.
         await Task.WhenAll(fades).ConfigureAwait(false);
+        if (missing.Count > 0)
+        {
+            throw new SonosException(SonosErrorKind.NotFound, string.Join(" ", missing));
+        }
     }
 
     private Task FadePlayerAsync(string playerId, int target, TimeSpan duration, CancellationToken ct) => FadeAsync(
@@ -195,8 +338,13 @@ public sealed class QuickActionExecutor(
 
     private async Task ExecuteStepAsync(QuickActionStep step, string? activeRoom, CancellationToken ct)
     {
-        var topology = await GetTopologyAsync(ct).ConfigureAwait(false);
         var room = step.Room ?? activeRoom;
+        if (FindReceiver(room) is { } receiver && await TryExecuteOnReceiverAsync(receiver, step, ct).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        var topology = await GetTopologyAsync(ct).ConfigureAwait(false);
 
         switch (step.Kind)
         {
@@ -327,8 +475,7 @@ public sealed class QuickActionExecutor(
             throw new SonosException(SonosErrorKind.NotSupported, L.T("core.quick.radio_not_supported"));
         }
 
-        var station = configuration.Current.RadioStations.FirstOrDefault(s => string.Equals(s.Name, stationName, StringComparison.CurrentCultureIgnoreCase))
-            ?? throw new SonosException(SonosErrorKind.NotFound, L.F("core.quick.station_not_found", stationName));
+        var station = FindStation(stationName);
         var logo = Uri.TryCreate(station.FaviconUrl, UriKind.Absolute, out var favicon) ? favicon : null;
         await control.Playback.PlayStreamAsync(groupId, new Uri(station.StreamUrl), station.Name, logo, cancellationToken).ConfigureAwait(false);
     }

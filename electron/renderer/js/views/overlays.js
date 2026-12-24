@@ -138,7 +138,7 @@ function confirmView(d) {
 function promptView(d) {
   return dialogFrame(d.title, html`
     ${d.hint ? html`<p class="hint dialog-text">${d.hint}</p>` : nothing}
-    <input type="text" class="text-input full" data-autofocus maxlength="80" .value=${live(d.value)} aria-label=${d.title}
+    <input type="text" class="text-input full" data-autofocus maxlength=${d.maxLength ?? 80} .value=${live(d.value)} aria-label=${d.title}
       @input=${(e) => { d.value = e.target.value; }}>`, html`
     <button type="button" class="btn" @click=${() => closeDialog(null)}>${t('dlg.prompt.cancel')}</button>
     <button type="submit" class="btn accent">${d.okLabel ?? t('dlg.prompt.ok')}</button>`,

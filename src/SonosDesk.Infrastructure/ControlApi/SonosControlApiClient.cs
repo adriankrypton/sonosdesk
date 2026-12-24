@@ -150,6 +150,6 @@ public sealed partial class SonosControlApiClient
 
     private static string RedactPath(string path) => IdRegex().Replace(path, m => m.Value.Length > 8 ? m.Value[..8] + "…" : m.Value);
 
-    [GeneratedRegex(@"^[A-Za-z0-9_:.\-]{1,64}$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<=^|/)[A-Za-z0-9_:.\-]*[0-9_:][A-Za-z0-9_:.\-]*", RegexOptions.CultureInvariant)]
     private static partial Regex IdRegex();
 }

@@ -1,4 +1,6 @@
 {
+  "radio.already_saved": "Esta emisora ya está guardada.",
+  "radio.list_full": "La lista de emisoras guardadas está llena (máximo {0}).",
   "group.seek_failed": "No se pudo avanzar o retroceder.",
   "group.sleep_cancelled": "Temporizador de apagado de «{0}» desactivado.",
   "group.sleep_off": "Temporizador de apagado: desactivado",

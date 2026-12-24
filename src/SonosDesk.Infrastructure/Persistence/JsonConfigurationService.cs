@@ -19,6 +19,11 @@ public sealed class JsonConfigurationService : ISonosConfigurationService
     private AppSettings _current = SettingsNormalizer.Normalize(new AppSettings());
     private int? _loadedSchemaVersion;
 
+    // The file exists but was locked while loading: the defaults in memory must never replace it.
+    private bool _fileUnread;
+
+    private static readonly int[] ReadRetryMilliseconds = [100, 200, 400, 800];
+
     public JsonConfigurationService(IAppPaths paths, TimeProvider time, ILogger<JsonConfigurationService> logger)
     {
         _paths = paths;
@@ -39,9 +44,16 @@ public sealed class JsonConfigurationService : ISonosConfigurationService
         byte[]? bytes;
         try
         {
-            bytes = await AtomicFile.ReadAllBytesAsync(_paths.SettingsFile, MaxFileBytes, cancellationToken).ConfigureAwait(false);
+            bytes = await ReadFileAsync(cancellationToken).ConfigureAwait(false);
+            _fileUnread = false;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning("Settings file is locked, using defaults without saving them: {Message}", ex.Message);
+            _fileUnread = true;
+            return SetCurrent(new AppSettings());
+        }
+        catch (InvalidDataException ex)
         {
             _logger.LogWarning("Settings could not be read, using defaults: {Message}", ex.Message);
             await BackupAsync("unreadable").ConfigureAwait(false);
@@ -87,6 +99,7 @@ public sealed class JsonConfigurationService : ISonosConfigurationService
         await _writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            await ReloadIfUnreadAsync(cancellationToken).ConfigureAwait(false);
             await SaveCoreAsync(settings, cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -104,6 +117,7 @@ public sealed class JsonConfigurationService : ISonosConfigurationService
         await _writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            await ReloadIfUnreadAsync(cancellationToken).ConfigureAwait(false);
             result = await SaveCoreAsync(update(Current), cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -113,6 +127,32 @@ public sealed class JsonConfigurationService : ISonosConfigurationService
 
         SettingsChanged?.Invoke(this, result);
         return result;
+    }
+
+    // A virus scanner or backup often holds the file for a moment, especially right after the PC has started.
+    private async Task<byte[]?> ReadFileAsync(CancellationToken cancellationToken)
+    {
+        foreach (var delay in ReadRetryMilliseconds)
+        {
+            try
+            {
+                return await AtomicFile.ReadAllBytesAsync(_paths.SettingsFile, MaxFileBytes, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        return await AtomicFile.ReadAllBytesAsync(_paths.SettingsFile, MaxFileBytes, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task ReloadIfUnreadAsync(CancellationToken cancellationToken)
+    {
+        if (_fileUnread)
+        {
+            await LoadAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 
     internal static AppSettings Migrate(AppSettings settings) => settings.SchemaVersion switch
@@ -130,6 +170,13 @@ public sealed class JsonConfigurationService : ISonosConfigurationService
         }
 
         var normalized = SettingsNormalizer.Normalize(settings);
+        if (_fileUnread)
+        {
+            _logger.LogWarning("Settings file is still locked; the change is kept until the app closes");
+            Volatile.Write(ref _current, normalized);
+            return normalized;
+        }
+
         var bytes = JsonSerializer.SerializeToUtf8Bytes(normalized, SerializerOptions);
         await AtomicFile.WriteAllBytesAsync(_paths.SettingsFile, bytes, cancellationToken).ConfigureAwait(false);
         Volatile.Write(ref _current, normalized);

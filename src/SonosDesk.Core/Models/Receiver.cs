@@ -205,6 +205,11 @@ public static class PioneerProtocol
                 continue;
             }
 
+            if (char.IsSurrogate(c))
+            {
+                continue; // emoji: half a character cannot be normalized, and the display has none anyway
+            }
+
             foreach (var d in c.ToString().Normalize(NormalizationForm.FormD))
             {
                 if (d is >= ' ' and <= '~')

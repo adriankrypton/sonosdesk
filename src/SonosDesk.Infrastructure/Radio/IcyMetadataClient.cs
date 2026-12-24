@@ -215,7 +215,8 @@ public sealed class IcyMetadataClient : IStreamMetadataProvider, IDisposable
         }
     }
 
-    private static string Decode(ReadOnlySpan<byte> data)
+    // UTF-8 when valid, otherwise Latin-1 as many older stations send it.
+    internal static string Decode(ReadOnlySpan<byte> data)
     {
         try
         {

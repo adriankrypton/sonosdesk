@@ -113,6 +113,15 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnPresetKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Enter or Key.Space && Keyboard.Modifiers == ModifierKeys.None && sender is FrameworkElement { DataContext: RoomPresetViewModel preset })
+        {
+            ViewModel.ActivatePresetCommand.Execute(preset);
+            e.Handled = true;
+        }
+    }
+
     private void ShowPresetDialog(RoomPresetViewModel? existing, IReadOnlyList<string>? preselected)
     {
         var dialog = new RoomPresetDialog(ViewModel.KnownRoomNames, existing?.Preset, preselected) { Owner = this };

@@ -53,10 +53,11 @@ public static class RadioEndpoints
                 Folder = SettingsNormalizer.NormalizeFolder(body.Folder),
                 IsCustom = custom,
             };
-            await configuration.UpdateAsync(
+            var updated = await configuration.UpdateAsync(
                 s => s.RadioStations.Any(r => r.Id == station.Id) ? s : s with { RadioStations = [.. s.RadioStations, station] },
                 ct);
-            return Mapping.Station(configuration.Current.RadioStations.FirstOrDefault(r => r.Id == station.Id) ?? station);
+            SettingsNormalizer.EnsureStationSaved(updated, station.Id);
+            return Mapping.Station(updated.RadioStations.First(r => r.Id == station.Id));
         });
 
         app.MapMethods("/api/stations/{id}", ["PATCH"], async (string id, RenameRequest body, ISonosConfigurationService configuration, CancellationToken ct) =>

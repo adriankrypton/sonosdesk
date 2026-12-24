@@ -105,9 +105,9 @@ export function confirmDialog(message, confirmLabel) {
   });
 }
 
-export function promptDialog({ title, hint, value = '', okLabel }) {
+export function promptDialog({ title, hint, value = '', okLabel, maxLength = 80 }) {
   return new Promise((resolve) => {
-    openDialog({ type: 'prompt', title, hint, value, okLabel, resolve: (result) => resolve(typeof result === 'string' ? result : null) });
+    openDialog({ type: 'prompt', title, hint, value, okLabel, maxLength, resolve: (result) => resolve(typeof result === 'string' ? result : null) });
   });
 }
 

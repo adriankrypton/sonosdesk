@@ -30,6 +30,11 @@ public sealed class StreamRelayServer : IStreamRelay, ILiveStreamHost, IDisposab
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan UpstreamTimeout = TimeSpan.FromSeconds(10);
 
+    // A live stream that ends or falls silent is opened again; the receiver keeps its connection meanwhile.
+    private static readonly double[] ReconnectDelays = [0.5, 1, 2, 4, 8, 15, 15, 15];
+    private const int MaxShortSessions = 5;
+    private static readonly TimeSpan ShortSession = TimeSpan.FromSeconds(10);
+
     private readonly ILogger<StreamRelayServer> _logger;
     private readonly HttpMessageInvoker _upstream;
     private readonly Func<IPAddress, IPAddress> _localAddressFor;
@@ -58,6 +63,9 @@ public sealed class StreamRelayServer : IStreamRelay, ILiveStreamHost, IDisposab
     }
 
     internal int Port { get; private set; }
+
+    // Without any data for this long the connection to the station counts as dead.
+    internal TimeSpan IdleTimeout { get; init; } = TimeSpan.FromSeconds(15);
 
     public event EventHandler<LiveStreamClientEvent>? ClientChanged;
 
@@ -269,9 +277,21 @@ public sealed class StreamRelayServer : IStreamRelay, ILiveStreamHost, IDisposab
             {
                 client = await listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or SocketException)
+            catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
             {
                 return;
+            }
+            catch (SocketException ex)
+            {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                // One client that gave up while connecting must not end the relay for everyone.
+                _logger.LogInformation("Relay could not accept a connection: {Message}", ex.Message);
+                await Task.Delay(TimeSpan.FromMilliseconds(200), CancellationToken.None).ConfigureAwait(false);
+                continue;
             }
 
             if (!await _connections.WaitAsync(0, cancellationToken).ConfigureAwait(false))
@@ -372,28 +392,108 @@ public sealed class StreamRelayServer : IStreamRelay, ILiveStreamHost, IDisposab
         }
 
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, entry.Token);
-        using var upstream = await OpenUpstreamAsync(entry.Upstream, wantMetadata: true, linked.Token).ConfigureAwait(false);
-        var upstreamMetaInt = MetaInterval(upstream);
-        await stream.WriteAsync(Encoding.Latin1.GetBytes(head.ToString()), linked.Token).ConfigureAwait(false);
-        entry.ClientConnected.TrySetResult();
-
-        var rewriter = new IcyRewriter(upstreamMetaInt, wantsMetadata ? DownstreamMetaInt : 0, () => DisplayText(entry.Title, entry.UpstreamTitle, _time.GetUtcNow()), title => entry.UpstreamTitle = title);
-        await using var source = await upstream.Content.ReadAsStreamAsync(linked.Token).ConfigureAwait(false);
-        var buffer = ArrayPool<byte>.Shared.Rent(16 * 1024);
-        var output = new ArrayBufferWriter<byte>(32 * 1024);
+        var upstream = await OpenUpstreamAsync(entry.Upstream, wantMetadata: true, linked.Token).ConfigureAwait(false);
         try
         {
+            await stream.WriteAsync(Encoding.Latin1.GetBytes(head.ToString()), linked.Token).ConfigureAwait(false);
+            entry.ClientConnected.TrySetResult();
+
+            var rewriter = new IcyRewriter(MetaInterval(upstream), wantsMetadata ? DownstreamMetaInt : 0, () => DisplayText(entry.Title, entry.UpstreamTitle, _time.GetUtcNow()), title => entry.UpstreamTitle = title);
+            var shortSessions = 0;
             while (true)
             {
-                var read = await source.ReadAsync(buffer, linked.Token).ConfigureAwait(false);
-                if (read == 0)
+                var started = _time.GetTimestamp();
+                var isFile = upstream.Content.Headers.ContentLength is not null;
+                var completed = await CopyUpstreamAsync(upstream, rewriter, stream, linked.Token).ConfigureAwait(false);
+                if (completed && isFile)
+                {
+                    return; // a file played to its end, not a live stream
+                }
+
+                shortSessions = _time.GetElapsedTime(started) < ShortSession ? shortSessions + 1 : 0;
+                if (shortSessions >= MaxShortSessions)
+                {
+                    _logger.LogInformation("The station keeps closing the stream; giving up");
+                    return;
+                }
+
+                upstream.Dispose();
+                if (await ReopenUpstreamAsync(entry, linked.Token).ConfigureAwait(false) is not { } reopened)
                 {
                     return;
                 }
 
+                upstream = reopened;
+                rewriter.RestartUpstream(MetaInterval(upstream));
+            }
+        }
+        finally
+        {
+            upstream.Dispose();
+        }
+    }
+
+    // Tries for about a minute, e.g. while the router reconnects. Null when the station stays away.
+    private async Task<HttpResponseMessage?> ReopenUpstreamAsync(RelayEntry entry, CancellationToken cancellationToken)
+    {
+        _logger.LogInformation("Station stream interrupted; connecting again");
+        foreach (var delay in ReconnectDelays)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(delay), cancellationToken).ConfigureAwait(false);
+            try
+            {
+                var response = await OpenUpstreamAsync(entry.Upstream, wantMetadata: true, cancellationToken).ConfigureAwait(false);
+                if (MapContentType(response.Content.Headers.ContentType?.MediaType) == entry.ContentType)
+                {
+                    return response;
+                }
+
+                response.Dispose();
+            }
+            catch (SonosException ex)
+            {
+                _logger.LogDebug("Station still unreachable: {Message}", ex.Message);
+            }
+        }
+
+        _logger.LogInformation("Station stream could not be opened again");
+        return null;
+    }
+
+    // Copies until the station's side ends (true), breaks or falls silent (false). Errors of the client's side are thrown.
+    private async Task<bool> CopyUpstreamAsync(HttpResponseMessage upstream, IcyRewriter rewriter, Stream stream, CancellationToken cancellationToken)
+    {
+        using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var buffer = ArrayPool<byte>.Shared.Rent(16 * 1024);
+        var output = new ArrayBufferWriter<byte>(32 * 1024);
+        try
+        {
+            await using var source = await upstream.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            while (true)
+            {
+                int read;
+                idle.CancelAfter(IdleTimeout);
+                try
+                {
+                    read = await source.ReadAsync(buffer, idle.Token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is IOException or HttpRequestException
+                    || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+                {
+                    _logger.LogDebug("Station stream broke off: {Message}", ex.Message);
+                    return false;
+                }
+
+                if (read == 0)
+                {
+                    return true;
+                }
+
+                idle.CancelAfter(Timeout.InfiniteTimeSpan); // a slow receiver is not the station's fault
+
                 output.ResetWrittenCount();
                 rewriter.Process(buffer.AsSpan(0, read), output);
-                await stream.WriteAsync(output.WrittenMemory, linked.Token).ConfigureAwait(false);
+                await stream.WriteAsync(output.WrittenMemory, cancellationToken).ConfigureAwait(false);
             }
         }
         finally

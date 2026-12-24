@@ -17,7 +17,7 @@ public sealed class AutomationScheduler : IAsyncDisposable
     private readonly ILogger<AutomationScheduler> _logger;
     private CancellationTokenSource? _cts;
     private Task? _loop;
-    private DateTime _lastCheckLocal;
+    private DateTimeOffset _lastCheck;
 
     public AutomationScheduler(
         ISonosConfigurationService configuration,
@@ -42,7 +42,7 @@ public sealed class AutomationScheduler : IAsyncDisposable
             return;
         }
 
-        _lastCheckLocal = _time.GetLocalNow().DateTime;
+        _lastCheck = _time.GetUtcNow();
         var cts = new CancellationTokenSource();
         var token = cts.Token; // taken now: a dispose right after Start clears _cts before the task runs
         _cts = cts;
@@ -73,8 +73,14 @@ public sealed class AutomationScheduler : IAsyncDisposable
         cts.Dispose();
     }
 
-    public static bool IsDue(AutomationRule rule, DateTime previous, DateTime now)
+    public static bool IsDue(AutomationRule rule, DateTime previous, DateTime now) =>
+        IsDue(rule, new DateTimeOffset(previous, TimeSpan.Zero), new DateTimeOffset(now, TimeSpan.Zero), TimeZoneInfo.Utc);
+
+    // Compares moments, not clock readings: when the clocks change, the local time jumps or repeats.
+    public static bool IsDue(AutomationRule rule, DateTimeOffset previous, DateTimeOffset now, TimeZoneInfo zone)
     {
+        ArgumentNullException.ThrowIfNull(rule);
+        ArgumentNullException.ThrowIfNull(zone);
         if (!rule.Enabled || now <= previous)
         {
             return false;
@@ -85,10 +91,11 @@ public sealed class AutomationScheduler : IAsyncDisposable
             previous = now - MaxCatchUp;
         }
 
-        for (var date = previous.Date; date <= now.Date; date = date.AddDays(1))
+        var last = TimeZoneInfo.ConvertTime(now, zone).Date;
+        for (var date = TimeZoneInfo.ConvertTime(previous, zone).Date; date <= last; date = date.AddDays(1))
         {
-            var occurrence = date + rule.Time.ToTimeSpan();
-            if (occurrence > previous && occurrence <= now && (rule.Days.Count == 0 || rule.Days.Contains(occurrence.DayOfWeek)))
+            var occurrence = Occurrence(date + rule.Time.ToTimeSpan(), zone);
+            if (occurrence > previous && occurrence <= now && (rule.Days.Count == 0 || rule.Days.Contains(date.DayOfWeek)))
             {
                 return true;
             }
@@ -97,14 +104,30 @@ public sealed class AutomationScheduler : IAsyncDisposable
         return false;
     }
 
+    // A time that is skipped in spring (02:30) runs an hour later on the clock; one that comes twice in autumn runs the first time.
+    private static DateTimeOffset Occurrence(DateTime local, TimeZoneInfo zone)
+    {
+        local = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+        var offset = zone.IsAmbiguousTime(local) ? zone.GetAmbiguousTimeOffsets(local).Max()
+            : zone.IsInvalidTime(local) ? zone.GetUtcOffset(local.AddHours(-3))
+            : zone.GetUtcOffset(local);
+        return new DateTimeOffset(local, offset);
+    }
+
     internal async Task CheckAsync(CancellationToken ct)
     {
-        var now = _time.GetLocalNow().DateTime;
-        var previous = _lastCheckLocal;
-        _lastCheckLocal = now;
+        if (ReferenceEquals(_time, TimeProvider.System))
+        {
+            TimeZoneInfo.ClearCachedData(); // .NET keeps the zone from the start, even after travelling
+        }
+
+        var now = _time.GetUtcNow();
+        var previous = _lastCheck;
+        _lastCheck = now;
+        var zone = _time.LocalTimeZone;
 
         var settings = _configuration.Current;
-        foreach (var rule in settings.Automations.Where(r => IsDue(r, previous, now)))
+        foreach (var rule in settings.Automations.Where(r => IsDue(r, previous, now, zone)))
         {
             var action = settings.QuickActions.FirstOrDefault(a => a.Id == rule.QuickActionId);
             if (action is null)

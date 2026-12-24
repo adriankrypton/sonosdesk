@@ -52,54 +52,16 @@ public sealed class DiscordIpcClient : IDiscordPresenceClient
                 return false;
             }
 
-            if (_pipe is null || _connectedApp != applicationId)
+            var reused = _pipe is not null && _connectedApp == applicationId;
+            try
             {
-                if (activity is null && _pipe is null)
-                {
-                    return true; // nothing shown, nothing to clear
-                }
-
-                Disconnect();
-                if (!await ConnectAsync(applicationId, timeout.Token).ConfigureAwait(false))
-                {
-                    return false;
-                }
+                return await SendAsync(applicationId, activity, timeout.Token).ConfigureAwait(false);
             }
-
-            var nonce = Guid.NewGuid().ToString("N");
-            await WriteFrameAsync(_pipe!, OpFrame, BuildSetActivity(Environment.ProcessId, activity, nonce), timeout.Token).ConfigureAwait(false);
-            while (true)
+            catch (IOException) when (reused)
             {
-                var (op, body) = await ReadFrameAsync(_pipe!, timeout.Token).ConfigureAwait(false);
-                switch (op)
-                {
-                    case OpPing:
-                        await WriteFrameAsync(_pipe!, OpPong, body, timeout.Token).ConfigureAwait(false);
-                        continue;
-                    case OpClose:
-                        _logger.LogInformation("Discord closed the connection: {Reason}", Describe(body));
-                        Disconnect();
-                        return false;
-                    case OpFrame:
-                        using (var json = JsonDocument.Parse(body))
-                        {
-                            var root = json.RootElement;
-                            if (!root.TryGetProperty("nonce", out var n) || n.GetString() != nonce)
-                            {
-                                continue;
-                            }
-
-                            if (root.TryGetProperty("evt", out var evt) && evt.GetString() == "ERROR")
-                            {
-                                _logger.LogInformation("Discord refused the status: {Reason}", Describe(body));
-                                return false;
-                            }
-
-                            return true;
-                        }
-                    default:
-                        continue;
-                }
+                // Discord was restarted since the last status: connect to the new one.
+                Disconnect();
+                return await SendAsync(applicationId, activity, timeout.Token).ConfigureAwait(false);
             }
         }
         catch (Exception ex) when (ex is IOException or OperationCanceledException or JsonException or InvalidDataException or TimeoutException)
@@ -111,6 +73,59 @@ public sealed class DiscordIpcClient : IDiscordPresenceClient
         finally
         {
             _gate.Release();
+        }
+    }
+
+    private async Task<bool> SendAsync(string applicationId, DiscordActivity? activity, CancellationToken cancellationToken)
+    {
+        if (_pipe is null || _connectedApp != applicationId)
+        {
+            if (activity is null && _pipe is null)
+            {
+                return true; // nothing shown, nothing to clear
+            }
+
+            Disconnect();
+            if (!await ConnectAsync(applicationId, cancellationToken).ConfigureAwait(false))
+            {
+                return false;
+            }
+        }
+
+        var nonce = Guid.NewGuid().ToString("N");
+        await WriteFrameAsync(_pipe!, OpFrame, BuildSetActivity(Environment.ProcessId, activity, nonce), cancellationToken).ConfigureAwait(false);
+        while (true)
+        {
+            var (op, body) = await ReadFrameAsync(_pipe!, cancellationToken).ConfigureAwait(false);
+            switch (op)
+            {
+                case OpPing:
+                    await WriteFrameAsync(_pipe!, OpPong, body, cancellationToken).ConfigureAwait(false);
+                    continue;
+                case OpClose:
+                    _logger.LogInformation("Discord closed the connection: {Reason}", Describe(body));
+                    Disconnect();
+                    return false;
+                case OpFrame:
+                    using (var json = JsonDocument.Parse(body))
+                    {
+                        var root = json.RootElement;
+                        if (!root.TryGetProperty("nonce", out var n) || n.GetString() != nonce)
+                        {
+                            continue;
+                        }
+
+                        if (root.TryGetProperty("evt", out var evt) && evt.GetString() == "ERROR")
+                        {
+                            _logger.LogInformation("Discord refused the status: {Reason}", Describe(body));
+                            return false;
+                        }
+
+                        return true;
+                    }
+                default:
+                    continue;
+            }
         }
     }
 

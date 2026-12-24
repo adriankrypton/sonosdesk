@@ -198,7 +198,7 @@ internal sealed class LocalPlaybackService(LocalDeviceGateway gateway) : ISonosP
         var settingsTask = gateway.CallAsync(device, av, "GetTransportSettings", cancellationToken);
         var crossfadeTask = TryCallAsync(device, "GetCrossfadeMode", cancellationToken);
         var sleepTask = TryCallAsync(device, "GetRemainingSleepTimerDuration", cancellationToken);
-        await Task.WhenAll(transportTask, positionTask, mediaTask, settingsTask).ConfigureAwait(false);
+        await Task.WhenAll((Task)transportTask, positionTask, mediaTask, settingsTask, crossfadeTask, sleepTask).ConfigureAwait(false);
         var crossfade = await crossfadeTask.ConfigureAwait(false);
         var sleep = await sleepTask.ConfigureAwait(false);
 
@@ -464,7 +464,7 @@ internal sealed class LocalVolumeService(LocalDeviceGateway gateway, ILogger<Loc
 {
     private const string Rc = SonosServiceTypes.RenderingControl;
     private const string Grc = SonosServiceTypes.GroupRenderingControl;
-    private readonly ConcurrentDictionary<string, bool> _fixedOutput = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, (bool IsFixed, long At)> _fixedOutput = new(StringComparer.OrdinalIgnoreCase);
 
     public async Task<VolumeState> GetPlayerVolumeAsync(string playerId, CancellationToken cancellationToken = default)
     {
@@ -527,11 +527,14 @@ internal sealed class LocalVolumeService(LocalDeviceGateway gateway, ILogger<Loc
     public Task SetGroupMuteAsync(string groupId, bool muted, CancellationToken cancellationToken = default) =>
         gateway.CallAsync(gateway.Coordinator(groupId), Grc, "SetGroupMute", cancellationToken, ("DesiredMute", muted ? "1" : "0"));
 
+    private const long FixedOutputCacheMilliseconds = 5 * 60 * 1000;
+
     private async Task<bool> IsFixedAsync(SonosDevice device, CancellationToken cancellationToken)
     {
-        if (_fixedOutput.TryGetValue(device.Id, out var cached))
+        // Can be switched in the Sonos app at any time, so the answer is only kept for a while.
+        if (_fixedOutput.TryGetValue(device.Id, out var cached) && Environment.TickCount64 - cached.At < FixedOutputCacheMilliseconds)
         {
-            return cached;
+            return cached.IsFixed;
         }
 
         bool isFixed;
@@ -546,7 +549,7 @@ internal sealed class LocalVolumeService(LocalDeviceGateway gateway, ILogger<Loc
             isFixed = false;
         }
 
-        _fixedOutput[device.Id] = isFixed;
+        _fixedOutput[device.Id] = (isFixed, Environment.TickCount64);
         return isFixed;
     }
 

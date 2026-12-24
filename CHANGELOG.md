@@ -5,6 +5,47 @@ The section of a version is used as the text of its GitHub release.
 
 ## [Unreleased]
 
+## [0.2.3] – 2026-12-24
+
+### Added
+- **Swear words masked in Discord (Windows):** swear words in titles, artists and station names are shown as
+  *f\*\*k* in the Discord status. Only whole swear words are masked, and only in Discord. On by default; turn it
+  off under *Settings → Discord*.
+- **Power button on the receiver page (Windows):** switching a Pioneer receiver on or off no longer needs the
+  right-click menu.
+- **Quick actions and automations for receivers:** play, pause, volume steps and *Play station* now work with a
+  receiver as the room, and *Pause all* includes a receiver that plays a station.
+
+### Fixed
+- **Receiver kept silent after an interruption:** when the station or the internet connection dropped, the
+  receiver stayed silent. SonosDesk now connects to the station again for about a minute.
+- **Emoji in a song title stopped the receiver:** titles such as "🎄 Last Christmas" ended the stream.
+- **Receiver as the active device (Windows):** keyboard shortcuts in the main window, media keys, the Windows
+  media overlay and the tray tooltip now follow the receiver in use. *Back* returns to it, rooms found in the
+  background no longer take over from it, and it is listed when no Sonos speaker is found.
+- **Starting the wrong station on a receiver (Windows):** play/pause calls the start off, and another station
+  can be picked right away.
+- **Coupling a receiver again** after uncoupling it had no effect while the same station kept playing.
+- **Settings could be lost** when another program locked the settings file while SonosDesk was starting.
+- **Automations when the clocks change:** rules between 2 and 3 a.m. were skipped in spring and ran twice in
+  autumn. A new time zone is now noticed without a restart, and a failed automation shows a message.
+- **Playlist favorites** no longer empty the queue when the music service refuses the playlist.
+- **Volume profiles** set the other rooms too when one room is switched off.
+- **Umlauts on the receiver display** for stations that send titles in the older Latin-1 encoding.
+- **Station logos** are looked up again after a network failure instead of staying away for six hours, and
+  addresses from the public station directory can no longer point to devices in your network.
+- **Radio search (Windows):** a slow earlier search no longer replaces the results of a newer one.
+- **Saving a station** that is already saved, or a 101st one, now says so instead of reporting success.
+- **Mac:** the microphone no longer stays on when PC audio ends before access is granted; volume keys no longer
+  jump to almost silent while the volume is unknown; long logo addresses are no longer cut off; a removed
+  receiver no longer comes back.
+- **Discord status with a Pioneer receiver (Windows):** the status stayed empty while a receiver played. It now
+  shows song, station and picture of the receiver too, also when a silent Sonos room is selected.
+- **Discord status after restarting Discord:** the status only came back with the next song. It now returns by
+  itself within a minute.
+- **Station named twice in Discord:** without song information, or with *SonosDesk* hidden, the station appeared
+  several times. With *Show station or album* off, *Listening to …* no longer names the station either.
+
 ## [0.2.2] – 2026-12-11
 
 ### Added

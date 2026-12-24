@@ -54,6 +54,12 @@ ideas free rein.
 
 ## Release notes
 
+### 0.2.3 – 24 December 2026
+
+- **Discord status also for Pioneer receivers**; swear words are masked there (can be turned off)
+- **Receivers**: the stream recovers after an interruption, survives emoji in titles, and shortcuts, media keys and quick actions follow the receiver in use; power button on its page
+- Settings no longer get lost when their file is locked at start; automations run correctly when the clocks change; many smaller fixes
+
 ### 0.2.2 – 11 December 2026
 
 - **Discord status (beta, Windows)**: show the current song as *Listening to …* in Discord, with cover or station logo
@@ -256,7 +262,7 @@ the settings on Windows). To end it completely, use **Exit** in the tray menu or
 | --- | --- | --- |
 | Anywhere (configurable) | `Ctrl+Alt+P` play/pause · `Ctrl+Alt+←/→` previous/next · `Ctrl+Alt+↑/↓` volume | the same with `⌃ Control` + `⌥ Option` |
 | Media keys | play/pause, next, previous of the active room (can be switched off) | the same (macOS asks for *Accessibility* permission) |
-| Main window | `F5` search again · `Ctrl+Space` play/pause · `Ctrl+←/→` track · `Ctrl+↑/↓` volume · `Ctrl+M` mute · `Ctrl+,` settings | `F5` · `⌘Space` · `⌘←/→` · `⌘↑/↓` · `⌘,` settings · `⌘Q` quit |
+| Main window | `F5` search again · `Ctrl+Space` play/pause · `Ctrl+←/→` track · `Ctrl+↑/↓` volume · `Ctrl+M` mute · `Ctrl+,` settings | `F5` · `⌃Space` · `⌘←/→` · `⌘↑/↓` · `⌘,` settings · `⌘Q` quit |
 
 ## Troubleshooting
 
@@ -295,9 +301,10 @@ and only connects to the internet for:
 | --- | --- | --- |
 | Speakers, TCP 1400 / UDP 1900 (local) | discovery, control, metadata, covers | – |
 | Local DNS | host name in the speaker info | only when you open *Info* |
-| Cover and logo servers (HTTPS) | album art and station logos | – |
+| Cover and logo servers (HTTPS; addresses listed as `http://` are opened over HTTPS) | album art and station logos | – |
+| `itunes.apple.com` | cover of the song on the radio (artist and title are sent) | yes, in the settings (Windows) |
 | `*.api.radio-browser.info` | radio directory | used only on the radio page |
-| Radio stream servers | reading the current song of a station (ICY metadata) | yes, in the settings |
+| Radio stream servers | reading the current song of a station (ICY metadata) | yes, in the settings (Windows) |
 | `api.github.com` | checking for a new release | yes, in the settings |
 | AV receiver → computer (local, random TCP port) | the receiver fetches internet radio streams from SonosDesk | only while a receiver plays a stream |
 | AV receiver, TCP 8102 / 8080 (local) | Pioneer network control and media renderer | only with receivers |

@@ -38,6 +38,16 @@ public sealed partial class MainViewModel
     // The receiver the tray, hotkeys and the radio page currently act on (when one is selected).
     public ReceiverViewModel? ActiveReceiver => SelectedRoomItem as ReceiverViewModel;
 
+    public IActiveTarget? ActiveTarget => ActiveReceiver ?? (IActiveTarget?)SelectedGroup;
+
+    private void RefreshReceivers()
+    {
+        foreach (var receiver in Receivers)
+        {
+            _ = receiver.RefreshAsync();
+        }
+    }
+
     public bool HasRoomItems => RoomItems.Count > 0;
 
     partial void OnCurrentPageChanged(AppPage value)
@@ -59,6 +69,7 @@ public sealed partial class MainViewModel
     partial void OnSelectedRoomItemChanged(object? value)
     {
         OnPropertyChanged(nameof(ActiveReceiver));
+        OnPropertyChanged(nameof(ActiveTarget));
         Radio.ReceiverTarget = value as ReceiverViewModel;
         Radio.TargetText = TargetDescription;
         RememberActiveTarget(value);
@@ -383,7 +394,7 @@ public sealed partial class MainViewModel
             }
             else
             {
-                var created = new ReceiverViewModel(config, _receiverClient, _configuration, _state, Radio.SavedStations, StationLogo, Notifier, Logger);
+                var created = new ReceiverViewModel(config, _receiverClient, _configuration, _state, Radio.SavedStations, StationLogo, new RadioArtwork(_covers, _logoResolver), Notifier, Logger);
                 Receivers.Add(created);
                 _ = created.RefreshAsync();
             }

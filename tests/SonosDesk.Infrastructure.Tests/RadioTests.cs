@@ -87,6 +87,15 @@ public class RadioBrowserClientTests
     }
 
     [Fact]
+    public async Task Logos_inside_the_local_network_are_dropped()
+    {
+        const string body = """[{"stationuuid":"11111111-1111-1111-1111-111111111111","name":"X","url":"http://s.example/x","url_resolved":"http://s.example/x","codec":"MP3","hls":0,"favicon":"http://192.168.1.1/reboot"}]""";
+        var client = new RadioBrowserClient(new HttpClient(new FakeHttpHandler(_ => FakeHttpHandler.Text(body, mediaType: "application/json"))), NullLogger<RadioBrowserClient>.Instance);
+
+        Assert.Null(Assert.Single(await client.GetPopularAsync(null, 10)).FaviconUrl);
+    }
+
+    [Fact]
     public async Task Reports_unreachable_when_all_servers_fail()
     {
         Func<HttpRequestMessage, HttpResponseMessage> down = _ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
@@ -367,11 +376,18 @@ public class RadioLogoResolverTests
     {
         public int Searches { get; private set; }
 
+        public bool Offline { get; set; }
+
         public string ProviderName => "fake";
 
         public Task<IReadOnlyList<RadioStation>> SearchAsync(RadioSearch search, CancellationToken cancellationToken = default)
         {
             Searches++;
+            if (Offline)
+            {
+                throw new SonosException(SonosErrorKind.Unreachable, "offline");
+            }
+
             return Task.FromResult<IReadOnlyList<RadioStation>>(stations);
         }
 
@@ -408,6 +424,17 @@ public class RadioLogoResolverTests
         Assert.Equal(new Uri("https://a.example/diggi.png"), await resolver.FindLogoAsync("1LIVE DIGGI"));
         Assert.Equal(new Uri("https://a.example/diggi.png"), await resolver.FindLogoAsync("1live diggi"));
         Assert.Equal(1, directory.Searches);
+    }
+
+    [Fact]
+    public async Task A_failed_lookup_is_not_remembered_as_no_logo()
+    {
+        var directory = new FakeDirectory(Station("Radio X", "https://a.example/x.png")) { Offline = true };
+        var resolver = new RadioLogoResolver(directory, new FakeImages("https://a.example/x.png"), new FakeTimeProvider(), NullLogger<RadioLogoResolver>.Instance);
+
+        Assert.Null(await resolver.FindLogoAsync("Radio X"));
+        directory.Offline = false;
+        Assert.Equal(new Uri("https://a.example/x.png"), await resolver.FindLogoAsync("Radio X"));
     }
 
     [Fact]

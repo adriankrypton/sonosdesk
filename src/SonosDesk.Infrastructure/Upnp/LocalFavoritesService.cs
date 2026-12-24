@@ -49,15 +49,23 @@ internal sealed class LocalFavoritesService(LocalDeviceGateway gateway) : ISonos
 
         if (favorite.RequiresQueue)
         {
-            await gateway.CallAsync(coordinator, av, "RemoveAllTracksFromQueue", cancellationToken).ConfigureAwait(false);
-            await gateway.CallAsync(coordinator, av, "AddURIToQueue", cancellationToken,
+            // Add first: when the service refuses the playlist, the queue stays as it was.
+            var added = await gateway.CallAsync(coordinator, av, "AddURIToQueue", cancellationToken,
                 ("EnqueuedURI", favorite.Uri),
                 ("EnqueuedURIMetaData", favorite.Metadata),
                 ("DesiredFirstTrackNumberEnqueued", "0"),
                 ("EnqueueAsNext", "0")).ConfigureAwait(false);
+            var first = int.TryParse(added.GetValueOrDefault("FirstTrackNumberEnqueued"), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 1;
+            var removed = first <= 1 || await TryRemoveTracksBeforeAsync(coordinator, first, cancellationToken).ConfigureAwait(false);
             await gateway.CallAsync(coordinator, av, "SetAVTransportURI", cancellationToken,
                 ("CurrentURI", $"x-rincon-queue:{coordinator.Id}#0"),
                 ("CurrentURIMetaData", string.Empty)).ConfigureAwait(false);
+            if (!removed)
+            {
+                await gateway.CallAsync(coordinator, av, "Seek", cancellationToken,
+                    ("Unit", "TRACK_NR"),
+                    ("Target", first.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
+            }
         }
         else
         {
@@ -67,6 +75,22 @@ internal sealed class LocalFavoritesService(LocalDeviceGateway gateway) : ISonos
         }
 
         await gateway.CallAsync(coordinator, av, "Play", cancellationToken, ("Speed", "1")).ConfigureAwait(false);
+    }
+
+    private async Task<bool> TryRemoveTracksBeforeAsync(SonosDevice coordinator, int first, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await gateway.CallAsync(coordinator, SonosServiceTypes.AVTransport, "RemoveTrackRangeFromQueue", cancellationToken,
+                ("UpdateID", "0"),
+                ("StartingIndex", "1"),
+                ("NumberOfTracks", (first - 1).ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
+            return true;
+        }
+        catch (SonosException ex) when (ex.Kind is SonosErrorKind.DeviceRejected or SonosErrorKind.NotSupported)
+        {
+            return false; // the old tracks stay in front; playback starts at the new ones
+        }
     }
 }
 

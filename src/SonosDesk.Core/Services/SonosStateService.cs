@@ -280,11 +280,13 @@ public sealed class SonosStateService : ISonosStateService
         var snapshot = await QueryGroupAsync(group, cancellationToken).ConfigureAwait(false);
         lock (_gate)
         {
-            if (_topology.FindGroup(groupId) is null)
+            if (_topology.FindGroup(groupId) is not { } current)
             {
                 return null;
             }
 
+            // Rooms may have joined or left during the query; the newer member list counts.
+            snapshot = snapshot with { Group = current };
             _snapshots[groupId] = snapshot;
         }
 

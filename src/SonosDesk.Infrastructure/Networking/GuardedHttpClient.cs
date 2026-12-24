@@ -62,14 +62,14 @@ public sealed class GuardedHttpClient : IGuardedHttpClient, IDisposable
         logger);
 
     public static GuardedHttpClient CreateArtworkClient(ILogger logger) => new(
-        CreateHandler(NetworkAddressPolicy.IsAllowedForArtwork, useProxy: false),
+        CreateHandler(NetworkAddressPolicy.IsAllowedForArtwork, useProxy: false, namesMustBePublic: true),
         DeviceUrlValidator.ValidateArtworkUrl,
         TimeSpan.FromSeconds(8),
         logger,
         // Artwork URLs come from station directories and websites; a blocked one is expected, not a warning.
         blockedLevel: LogLevel.Debug);
 
-    public static SocketsHttpHandler CreateHandler(Func<IPAddress, bool> isAddressAllowed, bool useProxy) => new()
+    public static SocketsHttpHandler CreateHandler(Func<IPAddress, bool> isAddressAllowed, bool useProxy, bool namesMustBePublic = false) => new()
     {
         AllowAutoRedirect = false,
         UseProxy = useProxy,
@@ -87,7 +87,9 @@ public sealed class GuardedHttpClient : IGuardedHttpClient, IDisposable
                 ? [literal]
                 : await Dns.GetHostAddressesAsync(host, cancellationToken).ConfigureAwait(false);
 
-            var allowed = addresses.Where(isAddressAllowed).ToArray();
+            var allowed = addresses
+                .Where(a => isAddressAllowed(a) && (!namesMustBePublic || literal is not null || !NetworkAddressPolicy.IsLocalNetworkAddress(a)))
+                .ToArray();
             if (allowed.Length == 0)
             {
                 throw new HttpRequestException($"Connection to '{host}' was blocked by the address policy.");
@@ -176,6 +178,13 @@ public sealed class GuardedHttpClient : IGuardedHttpClient, IDisposable
                     throw new SonosException(SonosErrorKind.Protocol, L.F("infra.http.unexpected_redirect", current.Host));
                 }
 
+                if (!IsLocal(current) && IsLocal(response.Redirect))
+                {
+                    // A website must not send the app to devices in the local network.
+                    _logger.Log(_blockedLevel, "Blocked redirect from {Url} into the local network", Redact(current));
+                    throw new SonosException(SonosErrorKind.Rejected, L.F("infra.http.unexpected_redirect", current.Host));
+                }
+
                 current = response.Redirect;
             }
 
@@ -240,6 +249,9 @@ public sealed class GuardedHttpClient : IGuardedHttpClient, IDisposable
 
         return buffer.ToArray();
     }
+
+    private static bool IsLocal(Uri uri) =>
+        IPAddress.TryParse(uri.DnsSafeHost, out var address) && NetworkAddressPolicy.IsLocalNetworkAddress(address);
 
     internal static string Redact(Uri uri) => uri.IsAbsoluteUri ? uri.GetLeftPart(UriPartial.Path) : "(relative)";
 }

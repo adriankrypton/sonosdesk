@@ -256,6 +256,17 @@ public class PioneerClientTests
         Assert.Contains("PO", device.Commands);
     }
 
+    [Fact]
+    public async Task A_failed_start_leaves_no_registration_behind()
+    {
+        var (client, soap, relay) = Create(new FakeReceiverDevice());
+        soap.Handlers["SetAVTransportURI"] = _ => throw new SonosException(SonosErrorKind.DeviceRejected, "no");
+
+        await Assert.ThrowsAsync<SonosException>(() => client.PlayStreamAsync(new ReceiverConfig { Id = "r", Name = "Pioneer", Host = "192.168.1.60" }, new Uri("http://radio.example/live"), "1LIVE"));
+
+        Assert.Equal([FakeRelay.RelayUrl], relay.Released);
+    }
+
     private static (PioneerReceiverClient Client, FakeSoapClient Soap, FakeRelay Relay) Create(FakeReceiverDevice device)
     {
         var ipControl = new PioneerIpControl(NullLogger<PioneerIpControl>.Instance)
@@ -301,9 +312,9 @@ public class PioneerClientTests
             return Task.FromResult(new RelayRegistration(RelayUrl, "audio/mpeg"));
         }
 
-        public void Release(Uri relayUrl)
-        {
-        }
+        public List<Uri> Released { get; } = [];
+
+        public void Release(Uri relayUrl) => Released.Add(relayUrl);
 
         public bool IsRelayUrl(string? url) => url == RelayUrl.AbsoluteUri;
 
@@ -540,6 +551,13 @@ public class IcyRewriterTests
     }
 
     [Fact]
+    public void Latin1_titles_keep_their_umlauts()
+    {
+        Assert.Equal("Künstler - Für dich", IcyRewriter.ParseStreamTitle(Encoding.Latin1.GetBytes("StreamTitle='Künstler - Für dich';\0")));
+        Assert.Equal("Künstler - Für dich", IcyRewriter.ParseStreamTitle(Encoding.UTF8.GetBytes("StreamTitle='Künstler - Für dich';\0")));
+    }
+
+    [Fact]
     public void Title_block_is_padded_and_quotes_are_replaced()
     {
         var block = IcyRewriter.BuildBlock("Rock'n'Roll");
@@ -612,6 +630,56 @@ public class StreamRelayServerTests
         Assert.Contains("StreamTitle='1LIVE - via SonosDesk';", response, StringComparison.Ordinal);
         Assert.Equal(20_000, response.Count(c => c == 'x') - "icy-name".Count(c => c == 'x'));
         Assert.True(await relay.WaitForClientAsync(registration.Url, TimeSpan.FromSeconds(1)));
+    }
+
+    // A live stream has no length. It ends, or falls silent when hangs is set.
+    private sealed class LiveStream(byte[] audio, bool hangs) : MemoryStream(audio)
+    {
+        public override bool CanSeek => false;
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            var read = await base.ReadAsync(buffer, cancellationToken);
+            if (read == 0 && hangs)
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+
+            return read;
+        }
+    }
+
+    private static HttpResponseMessage Live(char audio, bool hangs)
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new LiveStream(Enumerable.Repeat((byte)audio, 3000).ToArray(), hangs)) };
+        response.Content.Headers.ContentType = new MediaTypeHeaderValue("audio/mpeg");
+        return response;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_interrupted_station_is_opened_again(bool hangs)
+    {
+        // Check, first connection, one failure while reconnecting, then a file that ends the test.
+        var answers = new Queue<Func<HttpResponseMessage>>(
+        [
+            () => Live('#', false),
+            () => Live('#', hangs),
+            () => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable),
+            () => Mp3(0, Enumerable.Repeat((byte)'+', 2000).ToArray()),
+        ]);
+        using var relay = new StreamRelayServer(NullLogger<StreamRelayServer>.Instance, new FakeHttpHandler(_ => answers.Dequeue()()), _ => IPAddress.Loopback, IPAddress.Loopback, TimeProvider.System)
+        {
+            IdleTimeout = TimeSpan.FromMilliseconds(300),
+        };
+        var registration = await relay.RegisterAsync(new Uri("https://radio.example/live"), "T", "127.0.0.1");
+
+        var response = await RequestAsync(registration.Url, icy: false);
+
+        Assert.Equal(3000, response.Count(c => c == '#'));
+        Assert.Equal(2000, response.Count(c => c == '+'));
+        Assert.Empty(answers);
     }
 
     [Fact]

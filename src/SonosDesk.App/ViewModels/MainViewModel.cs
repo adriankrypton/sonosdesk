@@ -108,7 +108,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
                 group.Tick(_ticker.Interval);
             }
 
-            _presence.Update(ListeningIn(SelectedGroup));
+            _presence.Update(_configuration.Current.DiscordPresence ? CurrentListening() : null);
         };
         _ticker.Start();
 
@@ -119,7 +119,13 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         OnFavoriteSourcesChanged(null, new(NotifyCollectionChangedAction.Reset));
     }
 
-    // The Discord status follows the room shown in the window, and only while it plays.
+    // The Discord status follows the receiver or room selected in the window, and only while it plays. A receiver
+    // playing a stream of this app counts even when a silent Sonos room is selected.
+    private NowListening? CurrentListening() =>
+        ActiveReceiver?.Listening()
+        ?? ListeningIn(SelectedGroup)
+        ?? Receivers.Select(r => r.Listening()).FirstOrDefault(l => l is not null);
+
     private static NowListening? ListeningIn(GroupViewModel? group)
     {
         if (group is not { IsPlaying: true, DisplayTitle: { } title } || string.IsNullOrWhiteSpace(title))
@@ -163,7 +169,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     public bool CanGroup => _control.Supports(SonosCapabilities.Grouping);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelection))]
+    [NotifyPropertyChangedFor(nameof(HasSelection), nameof(ActiveTarget))]
     public partial GroupViewModel? SelectedGroup { get; set; }
 
     [ObservableProperty]
@@ -335,7 +341,12 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         RebuildRoomToggles();
         OnQueueTargetChanged(value);
         OnSoundTargetChanged(value);
-        SyncRoomItemSelection(value);
+        // Rooms found or regrouped in the background must not take over from the receiver in use.
+        if (!_syncingSelection || ActiveReceiver is null || CurrentPage == AppPage.NowPlaying)
+        {
+            SyncRoomItemSelection(value);
+        }
+
         RebuildReceiverChips();
         if (!_syncingSelection && value is not null)
         {
@@ -425,6 +436,8 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         {
             _state.RequestGroupRefresh(group.Id);
         }
+
+        RefreshReceivers();
     });
 
     [RelayCommand]
@@ -443,8 +456,9 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         ? Task.CompletedTask
         : RunAsync(async ct =>
         {
-            var result = await _quickActions.ExecuteAsync(action, _state.ActiveRoom, ct);
+            var result = await _quickActions.ExecuteAsync(action, _state.ActiveRoom, ct, ActiveReceiver?.Name);
             RequestRefreshAll();
+            RefreshReceivers();
             if (result.Success)
             {
                 Notifier.Show(L.F("main.action_done", result.ActionName), NotificationSeverity.Success);
@@ -453,7 +467,10 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             {
                 Notifier.Show(L.F("main.action_failed", result.ActionName, string.Join(" ", result.Errors)), NotificationSeverity.Warning);
             }
-        });
+        }, timeout: Receivers.Count > 0 ? ReceiverActionTimeout : null);
+
+    // A receiver may have to switch on and fetch the stream first.
+    private static readonly TimeSpan ReceiverActionTimeout = TimeSpan.FromSeconds(90);
 
     [RelayCommand]
     private Task DissolveGroupAsync() => SelectedGroup is not { IsGroup: true } group
@@ -467,7 +484,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             L.T("main.group_dissolved"));
 
     // Flyout shortcuts: like the tray menu, they act on the receiver when one is the active target.
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private Task PlayPauseActive() => TogglePlayPauseActiveAsync();
 
     [RelayCommand]
@@ -475,6 +492,10 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
 
     [RelayCommand]
     private Task PreviousActive() => PreviousActiveAsync();
+
+    [RelayCommand]
+    private Task ToggleMuteActive() =>
+        ActiveReceiver?.ToggleMuteCommand.ExecuteAsync(null) ?? SelectedGroup?.ToggleMuteCommand.ExecuteAsync(null) ?? NoRoomAsync();
 
     [RelayCommand]
     private void VolumeUp() => _ = AdjustActiveVolumeAsync(+1);
@@ -491,6 +512,20 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
 
     [RelayCommand]
     private void ShowNowPlaying() => CurrentPage = AppPage.NowPlaying;
+
+    // Back from radio, settings or the composer: to the receiver in use, or the room.
+    [RelayCommand]
+    private void GoBack()
+    {
+        if (ActiveReceiver is { } receiver)
+        {
+            ShowReceiver(receiver);
+        }
+        else
+        {
+            CurrentPage = AppPage.NowPlaying;
+        }
+    }
 
     [RelayCommand]
     private void ShowRadio()
@@ -778,6 +813,10 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         _selectedRoomIds.IntersectWith(_state.Topology.Rooms.Select(r => r.Id));
         UpdateSelectionMarks();
         UpdatePresetTags();
+        foreach (var receiver in Receivers)
+        {
+            receiver.UpdateRoomChips();
+        }
     }
 
     private void SyncSelectionFromState()

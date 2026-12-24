@@ -63,6 +63,42 @@ public class LocalBackendTests
     }
 
     [Fact]
+    public async Task An_unreachable_player_leaves_no_unobserved_errors()
+    {
+        var control = await CreateAsync(ZoneState(("G1", LivingId, [LivingId])));
+        _soap.Offline = new SonosException(SonosErrorKind.Unreachable, UnobservedMarker);
+
+        var unobserved = 0;
+        void OnUnobserved(object? sender, UnobservedTaskExceptionEventArgs e)
+        {
+            if (e.Exception.ToString().Contains(UnobservedMarker, StringComparison.Ordinal))
+            {
+                Interlocked.Increment(ref unobserved);
+            }
+        }
+
+        TaskScheduler.UnobservedTaskException += OnUnobserved;
+        try
+        {
+            await Assert.ThrowsAsync<SonosException>(() => control.Playback.GetPlaybackStateAsync("G1"));
+            for (var i = 0; i < 3; i++)
+            {
+                await Task.Delay(20);
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+        }
+        finally
+        {
+            TaskScheduler.UnobservedTaskException -= OnUnobserved;
+        }
+
+        Assert.Equal(0, unobserved);
+    }
+
+    private const string UnobservedMarker = "unobserved-check";
+
+    [Fact]
     public async Task Playback_commands_go_to_the_group_coordinator()
     {
         var control = await CreateAsync(ZoneState(("G1", LivingId, [LivingId, KitchenId])));
@@ -139,8 +175,34 @@ public class LocalBackendTests
 
         await control.Favorites.PlayFavoriteAsync("G1", favorite);
 
-        Assert.Equal(["RemoveAllTracksFromQueue", "AddURIToQueue", "SetAVTransportURI", "Play"], _soap.Calls.Select(c => c.Action));
-        Assert.Contains(_soap.Calls[2].Args, a => a.Value == $"x-rincon-queue:{LivingId}#0");
+        Assert.Equal(["AddURIToQueue", "SetAVTransportURI", "Play"], _soap.Calls.Select(c => c.Action));
+        Assert.Contains(_soap.Calls[1].Args, a => a.Value == $"x-rincon-queue:{LivingId}#0");
+    }
+
+    [Fact]
+    public async Task Playlist_favorite_replaces_the_queue_only_after_it_was_accepted()
+    {
+        var control = await CreateAsync(ZoneState(("G1", LivingId, [LivingId])));
+        var favorite = new SonosFavorite { Id = "FV:2/2", Title = "Mix", Uri = "x-rincon-cpcontainer:abc", Metadata = "<DIDL-Lite/>", RequiresQueue = true };
+        _soap.Handlers["AddURIToQueue"] = _ => new Dictionary<string, string> { ["FirstTrackNumberEnqueued"] = "13", ["NumTracksAdded"] = "20", ["NewQueueLength"] = "32" };
+
+        await control.Favorites.PlayFavoriteAsync("G1", favorite);
+
+        Assert.Equal(["AddURIToQueue", "RemoveTrackRangeFromQueue", "SetAVTransportURI", "Play"], _soap.Calls.Select(c => c.Action));
+        Assert.Contains(_soap.Calls[1].Args, a => a is { Key: "NumberOfTracks", Value: "12" });
+
+        // Range refused: play from the first new track instead of the old ones.
+        _soap.Calls.Clear();
+        _soap.Handlers["RemoveTrackRangeFromQueue"] = _ => throw new SonosException(SonosErrorKind.DeviceRejected, "no");
+        await control.Favorites.PlayFavoriteAsync("G1", favorite);
+        Assert.Equal(["AddURIToQueue", "RemoveTrackRangeFromQueue", "SetAVTransportURI", "Seek", "Play"], _soap.Calls.Select(c => c.Action));
+        Assert.Contains(_soap.Calls[3].Args, a => a is { Key: "Target", Value: "13" });
+
+        // The service refuses the playlist: the queue is left alone.
+        _soap.Calls.Clear();
+        _soap.Handlers["AddURIToQueue"] = _ => throw new SonosException(SonosErrorKind.DeviceRejected, "expired");
+        await Assert.ThrowsAsync<SonosException>(() => control.Favorites.PlayFavoriteAsync("G1", favorite));
+        Assert.Equal(["AddURIToQueue"], _soap.Calls.Select(c => c.Action));
     }
 
     [Fact]

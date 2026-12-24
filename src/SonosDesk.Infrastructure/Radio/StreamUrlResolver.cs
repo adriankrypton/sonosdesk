@@ -128,8 +128,16 @@ public sealed class StreamUrlResolver : IStreamUrlResolver, IDisposable
                     throw new SonosException(SonosErrorKind.Unreachable, L.F("infra.stream.playlist_unavailable", (int)response.StatusCode));
                 }
 
-                var bytes = await GuardedHttpClient.ReadLimitedAsync(response.Content, MaxPlaylistBytes, timeout.Token).ConfigureAwait(false);
-                return Encoding.UTF8.GetString(bytes);
+                try
+                {
+                    var bytes = await GuardedHttpClient.ReadLimitedAsync(response.Content, MaxPlaylistBytes, timeout.Token).ConfigureAwait(false);
+                    return Encoding.UTF8.GetString(bytes);
+                }
+                catch (Exception ex) when (ex is HttpRequestException or IOException
+                    || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+                {
+                    throw new SonosException(SonosErrorKind.Unreachable, L.F("infra.stream.playlist_load_failed", current.Host), ex);
+                }
             }
         }
 

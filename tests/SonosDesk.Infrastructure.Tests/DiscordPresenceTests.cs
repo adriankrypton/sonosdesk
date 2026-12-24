@@ -270,6 +270,138 @@ public class DiscordPresenceTests
     }
 
     [Fact]
+    public void RadioWithoutASongNamesTheStationOnlyOnce()
+    {
+        var now = NowListening.ForRadio("Radio Bollerwagen", "Partymix", null, null);
+
+        var activity = DiscordPresenceService.ToActivity(now, DateTimeOffset.UtcNow);
+        Assert.Equal("Radio Bollerwagen", activity.Details);
+        Assert.Equal("Partymix", activity.State);
+        Assert.Null(DiscordPresenceService.ToActivity(NowListening.ForRadio("Radio Bollerwagen", null, null, null), DateTimeOffset.UtcNow).State);
+    }
+
+    [Theory]
+    [InlineData(DiscordStatusLine.Title)]
+    [InlineData(DiscordStatusLine.SongAtStation)]
+    [InlineData(DiscordStatusLine.Station)]
+    public void StationTextIsNotTakenForAnArtist(DiscordStatusLine line)
+    {
+        var activity = DiscordPresenceService.ToActivity(
+            NowListening.ForRadio("Radio Bollerwagen", "Partymix", null, null), DateTimeOffset.UtcNow, new DiscordOptions(StatusLine: line));
+
+        Assert.Equal(("Radio Bollerwagen", "Partymix"), (activity.Details, activity.State));
+    }
+
+    [Fact]
+    public void ListeningToTheStationDoesNotRepeatItNextToTheArtist()
+    {
+        var now = NowListening.ForRadio("Radio Bollerwagen", "LMFAO - Sexy And I Know It", null, Song.Logo);
+        var options = new DiscordOptions(DiscordImage.StationLogo, ShowSonosDesk: false);
+
+        var activity = DiscordPresenceService.ToActivity(now, DateTimeOffset.UtcNow, options);
+        Assert.Equal(("Radio Bollerwagen", "Sexy And I Know It", "LMFAO"), (activity.Name, activity.Details, activity.State));
+
+        // Station hidden: "Listening to ..." must not name it either.
+        Assert.Equal("LMFAO", DiscordPresenceService.ToActivity(now, DateTimeOffset.UtcNow, options with { ShowStation = false }).Name);
+    }
+
+    [Theory]
+    [InlineData("Rumbombe - Hurensohn", "Rumbombe - H*******n")]
+    [InlineData("HURENSÖHNE", "H********E")]
+    [InlineData("Scheißegal (Remix)", "S********l (Remix)")]
+    [InlineData("Fuck You, Motherfucker", "F**k You, M**********r")]
+    [InlineData("Kurwa", "K***a")]
+    [InlineData("Сука", "С**а")]
+    [InlineData("Fickle Friends", "Fickle Friends")]
+    [InlineData("Scunthorpe", "Scunthorpe")]
+    [InlineData("Dick Dale & Moby Dick", "Dick Dale & Moby Dick")]
+    [InlineData("The Pussycat Dolls", "The Pussycat Dolls")]
+    [InlineData("Arschibald", "Arschibald")]
+    [InlineData("Shiitake", "Shiitake")]
+    [InlineData("Hoeren und Sehen", "Hoeren und Sehen")]
+    [InlineData("Ein Computer, reputation", "Ein Computer, reputation")]
+    [InlineData(null, null)]
+    public void OnlyWholeSwearWordsAreMasked(string? text, string? expected) =>
+        Assert.Equal(expected, ProfanityFilter.Mask(text));
+
+    [Theory]
+    [InlineData(DiscordStatusLine.Title)]
+    [InlineData(DiscordStatusLine.SongAtStation)]
+    [InlineData(DiscordStatusLine.StationOnSonos)]
+    public void SwearWordsNeverReachDiscordUnlessAllowed(DiscordStatusLine line)
+    {
+        var now = NowListening.ForRadio("Scheiße FM", "Hure - Hurensohn", Song.Cover, Song.Logo);
+
+        var json = System.Text.RegularExpressions.Regex.Unescape(System.Text.Encoding.UTF8.GetString(DiscordIpcClient.BuildSetActivity(
+            1, DiscordPresenceService.ToActivity(now, DateTimeOffset.UtcNow, new DiscordOptions(ShowSonosDesk: false, StatusLine: line)), "n")));
+        Assert.DoesNotContain("Hure", json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Schei", json, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("H*******n", json, StringComparison.Ordinal);
+
+        Assert.Equal("Hurensohn", DiscordPresenceService.ToActivity(now, DateTimeOffset.UtcNow, new DiscordOptions(MaskSwearWords: false)).Details);
+    }
+
+    [Fact]
+    public async Task ReceiverArtworkIsPublicAndLookedUpOnce()
+    {
+        var resolver = new FakeArtwork();
+        var artwork = new RadioArtwork(new TrackCoverService(resolver, new FakeConfiguration(new AppSettings { LookUpTrackCovers = true })), resolver);
+
+        Assert.Null(artwork.CoverFor("LMFAO - Sexy And I Know It")); // the first call only starts the lookup
+        resolver.Cover.SetResult(Song.Cover);
+        await resolver.Cover.Task;
+        Assert.Equal(Song.Cover, artwork.CoverFor("LMFAO - Sexy And I Know It"));
+        Assert.Equal(1, resolver.CoverLookups);
+        Assert.Null(artwork.CoverFor("Partymix"));
+
+        Assert.Equal(Song.Logo, artwork.LogoFor("Radio Bollerwagen", Song.Logo));
+        Assert.Equal(0, resolver.LogoLookups);
+        Assert.Equal(FakeArtwork.Logo, artwork.LogoFor("Radio Bollerwagen", new Uri("https://192.168.1.2/logo.png")));
+        Assert.Equal(FakeArtwork.Logo, artwork.LogoFor("Radio Bollerwagen", null));
+        Assert.Equal(1, resolver.LogoLookups);
+    }
+
+    [Fact]
+    public async Task TheStatusIsRepeatedSoARestartedDiscordGetsItAgain()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var client = new RecordingClient();
+        using var service = new DiscordPresenceService(client, new FakeConfiguration(new AppSettings { DiscordPresence = true }), time);
+
+        service.Update(Song);
+        await client.WaitForAsync(1);
+        time.Advance(DiscordPresenceService.RepeatAfter);
+        service.Update(Song);
+        await client.WaitForAsync(2);
+        Assert.Equal(client.Calls[0].Activity, client.Calls[1].Activity);
+
+        // Nothing playing: nothing to repeat.
+        time.Advance(DiscordPresenceService.MinInterval);
+        service.Update(null);
+        await client.WaitForAsync(3);
+        time.Advance(DiscordPresenceService.RepeatAfter);
+        service.Update(null);
+        await Task.Delay(50);
+        Assert.Equal(3, client.Calls.Count);
+    }
+
+    [Fact]
+    public async Task ARestartedDiscordIsReconnectedRightAway()
+    {
+        var before = new FakeDiscord();
+        var after = new FakeDiscord();
+        var pipes = new Queue<FakeDiscord>([before, after]);
+        using var client = new DiscordIpcClient(_ => Task.FromResult<Stream?>(pipes.Dequeue()), NullLogger<DiscordIpcClient>.Instance);
+        var activity = DiscordPresenceService.ToActivity(Song, DateTimeOffset.UtcNow);
+
+        Assert.True(await client.SetActivityAsync(AppId, activity));
+        before.Gone = true;
+        Assert.True(await client.SetActivityAsync(AppId, activity));
+
+        Assert.Single(after.Commands);
+    }
+
+    [Fact]
     public void PositionTickingAlongIsNotAChange()
     {
         var now = DateTimeOffset.UtcNow;
@@ -277,6 +409,29 @@ public class DiscordPresenceTests
         var later = DiscordPresenceService.ToActivity(Song with { Position = TimeSpan.FromSeconds(11) }, now.AddSeconds(1));
 
         Assert.Equal(first.Start, later.Start);
+    }
+
+    private sealed class FakeArtwork : ITrackArtworkResolver, IRadioLogoResolver
+    {
+        public static readonly Uri Logo = new("https://example.com/logo.png");
+
+        public TaskCompletionSource<Uri?> Cover { get; } = new();
+
+        public int CoverLookups { get; private set; }
+
+        public int LogoLookups { get; private set; }
+
+        public Task<Uri?> FindArtworkAsync(string artist, string title, CancellationToken cancellationToken = default)
+        {
+            CoverLookups++;
+            return Cover.Task;
+        }
+
+        public Task<Uri?> FindLogoAsync(string stationName, Uri? homepage = null, CancellationToken cancellationToken = default)
+        {
+            LogoLookups++;
+            return Task.FromResult<Uri?>(Logo);
+        }
     }
 
     private sealed class RecordingClient : IDiscordPresenceClient
@@ -318,6 +473,9 @@ public class DiscordPresenceTests
 
         public bool RejectHandshake { get; init; }
 
+        // Discord was closed: the old pipe is broken.
+        public bool Gone { get; set; }
+
         public JsonElement? Handshake { get; private set; }
 
         public List<JsonElement> Commands { get; } = [];
@@ -334,6 +492,11 @@ public class DiscordPresenceTests
 
         public override void Write(byte[] buffer, int offset, int count)
         {
+            if (Gone)
+            {
+                throw new IOException("Pipe is broken.");
+            }
+
             _written.Write(buffer, offset, count);
             var data = _written.ToArray();
             while (data.Length >= 8)

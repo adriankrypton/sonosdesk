@@ -111,7 +111,12 @@ export async function toggleGroupMute(group) {
 
 export function adjustGroupVolume(group, direction) {
   const step = state.settings?.volumeStep ?? 5;
-  setGroupVolume(group, groupVolume(group) + direction * step);
+  const volume = groupVolume(group);
+  if (typeof volume !== 'number') {
+    return; // not known yet: a step from nothing would jump to almost silent
+  }
+
+  setGroupVolume(group, volume + direction * step);
 }
 
 export function setMemberVolume(member, volume) {

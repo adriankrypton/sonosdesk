@@ -1,4 +1,6 @@
 {
+  "radio.already_saved": "This station is already in “My stations”.",
+  "radio.list_full": "“My stations” is full (at most {0} stations).",
   "group.seek_failed": "Seeking did not work.",
   "group.sleep_cancelled": "Sleep timer for “{0}” switched off.",
   "group.sleep_off": "Sleep timer: off",

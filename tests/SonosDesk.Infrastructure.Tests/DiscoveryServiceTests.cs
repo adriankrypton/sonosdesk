@@ -311,6 +311,24 @@ public class PersistenceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_locked_file_is_never_replaced_by_defaults()
+    {
+        await Create().SaveAsync(new AppSettings { DefaultRoom = "Küche" });
+        var file = Path.Combine(_root, "settings.json");
+        var service = Create();
+        using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.Null((await service.LoadAsync()).DefaultRoom);
+        }
+
+        // The first change after the lock is gone starts from the real settings.
+        var updated = await service.UpdateAsync(s => s with { Theme = AppTheme.Dark });
+
+        Assert.Equal(("Küche", AppTheme.Dark), (updated.DefaultRoom, updated.Theme));
+        Assert.Equal("Küche", (await Create().LoadAsync()).DefaultRoom);
+    }
+
+    [Fact]
     public async Task Settings_round_trip()
     {
         var service = Create();

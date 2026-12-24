@@ -4,7 +4,7 @@ import { t } from '../i18n.js';
 import { clamp } from '../format.js';
 import { state, invalidate, receiverLocal, receiverVolume } from '../state.js';
 import { attempt, confirmDialog, notify, openDialog, showError, updateDialog } from '../ui.js';
-import { applyReceiver, selectReceiver, showPage } from './core.js';
+import { applyReceiver, selectGroup, selectReceiver, showPage } from './core.js';
 
 const path = (receiver, action) => `/api/receivers/${enc(receiver.id)}${action ? `/${action}` : ''}`;
 
@@ -35,7 +35,12 @@ export function setReceiverVolume(receiver, volume) {
 }
 
 export function adjustReceiverVolume(receiver, direction) {
-  setReceiverVolume(receiver, receiverVolume(receiver) + direction * (state.settings?.volumeStep ?? 5));
+  const volume = receiverVolume(receiver);
+  if (typeof volume !== 'number') {
+    return; // not known yet: a step from nothing would jump to almost silent
+  }
+
+  setReceiverVolume(receiver, volume + direction * (state.settings?.volumeStep ?? 5));
 }
 
 export async function toggleReceiverMute(receiver) {
@@ -96,8 +101,13 @@ export async function removeReceiver(receiver) {
   if (await attempt(() => api.del(path(receiver)))) {
     state.receivers = state.receivers.filter((r) => r.id !== receiver.id);
     if (state.selection.kind === 'receiver' && state.selection.id === receiver.id) {
-      state.selection = { kind: null, id: null, room: null };
-      showPage('nowplaying');
+      const group = state.groups.find((g) => g.members?.some((m) => m.room === state.activeRoom)) ?? state.groups[0];
+      if (group) {
+        selectGroup(group.id);
+      } else {
+        state.selection = { kind: null, id: null, room: null };
+        showPage('nowplaying');
+      }
     }
 
     invalidate();

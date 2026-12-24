@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Text;
+using SonosDesk.Infrastructure.Radio;
 
 namespace SonosDesk.Infrastructure.Receivers;
 
@@ -10,7 +11,7 @@ public sealed class IcyRewriter
 {
     public const int MaxBlockLength = 255 * 16;
 
-    private readonly int _upstreamMetaInt;
+    private int _upstreamMetaInt;
     private readonly int _downstreamMetaInt;
     private readonly Func<string> _title;
     private readonly Action<string?>? _onUpstreamTitle;
@@ -33,6 +34,14 @@ public sealed class IcyRewriter
         _onUpstreamTitle = onUpstreamTitle;
         _audioLeftUpstream = upstreamMetaInt;
         _audioLeftDownstream = downstreamMetaInt;
+    }
+
+    // A new upstream connection starts its metadata rhythm from the beginning; the client's goes on unchanged.
+    public void RestartUpstream(int upstreamMetaInt)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(upstreamMetaInt);
+        _upstreamMetaInt = upstreamMetaInt;
+        EndUpstreamMeta();
     }
 
     public void Process(ReadOnlySpan<byte> input, IBufferWriter<byte> output)
@@ -104,7 +113,7 @@ public sealed class IcyRewriter
     public static string? ParseStreamTitle(ReadOnlySpan<byte> block)
     {
         var end = block.IndexOf((byte)0);
-        var text = Encoding.UTF8.GetString(end >= 0 ? block[..end] : block);
+        var text = IcyMetadataClient.Decode(end >= 0 ? block[..end] : block);
         const string marker = "StreamTitle='";
         var start = text.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
         if (start < 0)

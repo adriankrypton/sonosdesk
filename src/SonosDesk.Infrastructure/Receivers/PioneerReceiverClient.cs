@@ -346,6 +346,40 @@ public sealed class PioneerReceiverClient : IReceiverClient, IDisposable
 
         var title = PioneerProtocol.DisplayTitle(stationName);
         var registration = await _relay.RegisterAsync(stream, title, receiver.Host, cancellationToken).ConfigureAwait(false);
+        SonosException? slow;
+        try
+        {
+            slow = await StartRendererAsync(receiver, registration, title, stationName, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            _relay.Release(registration.Url); // nobody will fetch it; repeated attempts must not pile up
+            throw;
+        }
+
+        if (_streams.TryGetValue(receiver.Host, out var previous) && previous.Url != registration.Url)
+        {
+            _relay.Release(previous.Url);
+        }
+
+        _streams[receiver.Host] = (registration.Url, Branding.StripVia(stationName));
+        if (!await _relay.WaitForClientAsync(registration.Url, ClientWait, cancellationToken).ConfigureAwait(false))
+        {
+            if (slow is not null)
+            {
+                throw slow; // never came for the stream: report the most telling error
+            }
+
+            // Usually the firewall (or macOS local network privacy) blocks the receiver's connection to SonosDesk.
+            throw new SonosException(
+                SonosErrorKind.Unreachable,
+                L.F(OperatingSystem.IsMacOS() ? "receiver.relay_not_reached_mac" : "receiver.relay_not_reached", receiver.Name));
+        }
+    }
+
+    // Hands the relay URL to the receiver's renderer. Returns the error of an answer that came late, if any.
+    private async Task<SonosException?> StartRendererAsync(ReceiverConfig receiver, RelayRegistration registration, string title, string stationName, CancellationToken cancellationToken)
+    {
         var control = await GetAvTransportAsync(receiver, cancellationToken).ConfigureAwait(false);
         try
         {
@@ -385,24 +419,7 @@ public sealed class PioneerReceiverClient : IReceiverClient, IDisposable
             slow = ex.Kind == SonosErrorKind.Timeout ? slow ?? ex : ex;
         }
 
-        if (_streams.TryGetValue(receiver.Host, out var previous) && previous.Url != registration.Url)
-        {
-            _relay.Release(previous.Url);
-        }
-
-        _streams[receiver.Host] = (registration.Url, Branding.StripVia(stationName));
-        if (!await _relay.WaitForClientAsync(registration.Url, ClientWait, cancellationToken).ConfigureAwait(false))
-        {
-            if (slow is not null)
-            {
-                throw slow; // never came for the stream: report the most telling error
-            }
-
-            // Usually the firewall (or macOS local network privacy) blocks the receiver's connection to SonosDesk.
-            throw new SonosException(
-                SonosErrorKind.Unreachable,
-                L.F(OperatingSystem.IsMacOS() ? "receiver.relay_not_reached_mac" : "receiver.relay_not_reached", receiver.Name));
-        }
+        return slow;
     }
 
     public async Task StopAsync(ReceiverConfig receiver, CancellationToken cancellationToken = default)

@@ -44,12 +44,14 @@ public sealed class ReceiverSyncService : IDisposable
     public void Start()
     {
         _state.GroupUpdated += OnGroupUpdated;
+        _configuration.SettingsChanged += OnSettingsChanged;
         _timer = _time.CreateTimer(_ => RequestLinkedRefresh(), null, RefreshInterval, RefreshInterval);
     }
 
     public void Dispose()
     {
         _state.GroupUpdated -= OnGroupUpdated;
+        _configuration.SettingsChanged -= OnSettingsChanged;
         _timer?.Dispose();
     }
 
@@ -63,6 +65,17 @@ public sealed class ReceiverSyncService : IDisposable
     }
 
     private void OnGroupUpdated(object? sender, GroupSnapshot snapshot) => _ = ProcessAsync(snapshot);
+
+    private void OnSettingsChanged(object? sender, AppSettings settings) => ForgetUnlinked(settings);
+
+    // Coupling again after uncoupling has to start from scratch.
+    internal void ForgetUnlinked(AppSettings settings)
+    {
+        foreach (var id in _sync.Keys.Where(id => settings.Receivers.All(r => r.Id != id || r.LinkedRoom is null)))
+        {
+            _sync.TryRemove(id, out _);
+        }
+    }
 
     // Linked rooms are refreshed often even when they are not shown, so the receiver reacts quickly.
     private void RequestLinkedRefresh()
@@ -91,6 +104,16 @@ public sealed class ReceiverSyncService : IDisposable
             if (snapshot.Playback is not { } playback)
             {
                 return;
+            }
+
+            if (!string.Equals(sync.Room, receiver.LinkedRoom, StringComparison.CurrentCultureIgnoreCase))
+            {
+                // Coupled to another room: that room's stream and volume count from now on.
+                sync.Room = receiver.LinkedRoom;
+                sync.Stream = null;
+                sync.FailedStream = null;
+                sync.LastSonosVolume = null;
+                sync.Notice = null;
             }
 
             if (receiver.FollowPlayback)
@@ -173,13 +196,17 @@ public sealed class ReceiverSyncService : IDisposable
 
         // Sonos paused, stopped or switched to a source the receiver cannot play: stop what SonosDesk started there.
         var current = await _receivers.GetStatusAsync(receiver, cancellationToken).ConfigureAwait(false);
+        sync.Stream = null; // the same station starts anew if the room resumes meanwhile
         if (_receivers.IsPlayingRelayStream(receiver, current))
         {
             await _receivers.StopAsync(receiver, cancellationToken).ConfigureAwait(false);
         }
+        else if (!current.IsReachable || (current.IsOn == true && current.Transport == TransportState.Unknown))
+        {
+            return; // no answer about what it plays: ask again with the next snapshot instead of leaving it on
+        }
 
         sync.Active = false;
-        sync.Stream = null;
         sync.LastSonosVolume = null;
     }
 
@@ -235,6 +262,8 @@ public sealed class ReceiverSyncService : IDisposable
     private sealed class SyncState
     {
         public SemaphoreSlim Gate { get; } = new(1, 1);
+
+        public string? Room { get; set; }
 
         public Uri? Stream { get; set; }
 

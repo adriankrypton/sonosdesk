@@ -336,6 +336,14 @@ public sealed class ReceiverMonitor(
 
     private void Publish(ReceiverDto dto)
     {
+        // The receiver may have been removed, renamed or coupled while its status was being read.
+        if (configuration.Current.Receivers.FirstOrDefault(r => r.Id == dto.Id) is not { } config)
+        {
+            _current.TryRemove(dto.Id, out _);
+            return;
+        }
+
+        dto = dto with { Name = config.Name, LinkedRoom = config.LinkedRoom };
         var changed = !_current.TryGetValue(dto.Id, out var previous) || previous != dto;
         _current[dto.Id] = dto;
         if (changed)

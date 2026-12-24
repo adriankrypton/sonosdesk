@@ -1,4 +1,6 @@
 {
+  "radio.already_saved": "Dieser Sender ist schon in „Meine Sender“.",
+  "radio.list_full": "„Meine Sender“ ist voll (höchstens {0} Sender).",
   "group.seek_failed": "Spulen hat nicht geklappt.",
   "group.sleep_cancelled": "Schlaf-Timer für „{0}“ ausgeschaltet.",
   "group.sleep_off": "Schlaf-Timer: aus",

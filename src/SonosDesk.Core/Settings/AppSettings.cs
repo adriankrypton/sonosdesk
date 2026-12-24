@@ -106,6 +106,9 @@ public sealed record AppSettings
     // "SonosDesk" as the hover text of the picture, linking to the project page.
     public bool DiscordShowSonosDesk { get; init; } = true;
 
+    // Swear words in titles, artists and station names are masked in Discord only.
+    public bool DiscordMaskSwearWords { get; init; } = true;
+
     public bool CheckForUpdates { get; init; } = true;
 
     public string? SkippedUpdateVersion { get; init; }

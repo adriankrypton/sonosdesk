@@ -79,7 +79,16 @@ public partial class App : Application
             var discovery = _services.GetRequiredService<ISonosDiscoveryService>();
             await discovery.StartAsync();
             await _services.GetRequiredService<ISonosStateService>().StartAsync();
-            _services.GetRequiredService<AutomationScheduler>().Start();
+            var scheduler = _services.GetRequiredService<AutomationScheduler>();
+            scheduler.RuleExecuted += (_, result) => Dispatcher.BeginInvoke(() =>
+            {
+                if (!result.Success)
+                {
+                    _services?.GetRequiredService<UserNotifier>().Show(
+                        L.F("main.action_failed", result.ActionName, string.Join(" ", result.Errors)), NotificationSeverity.Warning);
+                }
+            });
+            scheduler.Start();
             _services.GetRequiredService<ReceiverSyncService>().Start();
 
             _instanceGuard.ActivationRequested += (_, _) => Dispatcher.BeginInvoke(shell.ShowMainWindow);

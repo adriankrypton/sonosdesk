@@ -1,7 +1,7 @@
 {
   "settings.discord.title": "Discord",
   "settings.discord.enable": "Afficher la lecture en cours dans le statut Discord",
-  "settings.discord.enable_hint": "Affiche le titre et l'artiste de la pièce sélectionnée dans la fenêtre comme « Écoute … » dans l'application Discord de ce PC, uniquement pendant la lecture. Bêta : Discord doit être lancé sur ce PC.",
+  "settings.discord.enable_hint": "Affiche le titre et l'artiste de la pièce ou du récepteur sélectionné dans la fenêtre comme « Écoute … » dans l'application Discord de ce PC, uniquement pendant la lecture. Bêta : Discord doit être lancé sur ce PC.",
   "settings.discord.app_id": "Application Discord personnelle (facultatif)",
   "settings.discord.app_id_hint": "Laissez vide pour utiliser l'application SonosDesk. Pour un autre nom, créez votre propre application et saisissez son Application ID :",
   "settings.discord.beta": "Bêta",
@@ -13,6 +13,7 @@
   "settings.discord.show_station": "Afficher la station ou l'album",
   "settings.discord.show_time": "Afficher la durée (si la longueur du titre est connue)",
   "settings.discord.link_hint": "Sans station de radio, la ligne de statut affiche le titre.",
+  "settings.discord.mask": "Censurer les gros mots (m***e)",
   "settings.discord.show_sonosdesk": "Afficher « SonosDesk » dans Discord",
   "settings.discord.status": "Ligne de statut",
   "settings.discord.status.title": "Titre",

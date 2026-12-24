@@ -102,7 +102,7 @@ public sealed class RadioBrowserClient(HttpClient http, ILogger<RadioBrowserClie
                 Name = name.Length > MaxNameLength ? name[..MaxNameLength] : name,
                 StreamUrl = stream,
                 Homepage = HttpUrl(dto.Homepage),
-                FaviconUrl = HttpUrl(dto.Favicon),
+                FaviconUrl = PublicUrl(dto.Favicon),
                 Tags = (dto.Tags ?? string.Empty)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                     .Take(5)
@@ -169,6 +169,9 @@ public sealed class RadioBrowserClient(HttpClient http, ILogger<RadioBrowserClie
         Uri.TryCreate(value?.Trim(), UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) && string.IsNullOrEmpty(uri.UserInfo)
             ? uri
             : null;
+
+    // Anyone can add entries to the directory: a logo address must be a website, never a device in the local network.
+    private static Uri? PublicUrl(string? value) => HttpUrl(value) is { HostNameType: UriHostNameType.Dns } url ? url : null;
 
     private sealed record StationDto(
         [property: JsonPropertyName("stationuuid")] string? StationUuid,

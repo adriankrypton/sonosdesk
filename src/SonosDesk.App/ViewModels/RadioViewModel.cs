@@ -192,7 +192,8 @@ public sealed partial class RadioViewModel : ViewModelBase
         return LoadAsync(ct => _directory.SearchAsync(search, ct), () => L.F("radio.genre", genre));
     }
 
-    [RelayCommand]
+    // Another station may be picked while a receiver is still starting the first one.
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private Task PlayAsync(RadioStationViewModel? station)
     {
         return station is null ? Task.CompletedTask : PlayStationAsync(station);
@@ -238,7 +239,7 @@ public sealed partial class RadioViewModel : ViewModelBase
         var oldLogo = _configuration.Current.RadioStations.FirstOrDefault(r => r.Id == station.Station.Id)?.LogoFile;
         return RunAsync(async ct =>
         {
-            await _configuration.UpdateAsync(
+            var updated = await _configuration.UpdateAsync(
                 s => s with
                 {
                     RadioStations = saved
@@ -246,7 +247,11 @@ public sealed partial class RadioViewModel : ViewModelBase
                         : [.. s.RadioStations.Where(r => r.Id != station.Station.Id)],
                 },
                 ct);
-            if (!saved)
+            if (saved)
+            {
+                SettingsNormalizer.EnsureStationSaved(updated, station.Station.Id);
+            }
+            else
             {
                 _logos.Delete(oldLogo);
             }
@@ -327,8 +332,11 @@ public sealed partial class RadioViewModel : ViewModelBase
             L.F("radio.logo_reset", existing.Name));
     }
 
+    private int _loadRequest;
+
     private async Task LoadAsync(Func<CancellationToken, Task<IReadOnlyList<RadioStation>>> load, Func<string> header)
     {
+        var request = ++_loadRequest;
         IsLoading = true;
         _emptyKey = null;
         EmptyText = null;
@@ -336,6 +344,11 @@ public sealed partial class RadioViewModel : ViewModelBase
         ResultsHeader = header();
         IReadOnlyList<RadioStation> stations = [];
         var ok = await RunAsync(async ct => stations = await load(ct));
+        if (request != _loadRequest)
+        {
+            return; // a newer search is running or already shown
+        }
+
         Results.Clear();
         foreach (var station in stations)
         {
@@ -395,7 +408,9 @@ public sealed partial class RadioViewModel : ViewModelBase
                 Folder = SettingsNormalizer.NormalizeFolder(folder),
                 IsCustom = true,
             };
-            await _configuration.UpdateAsync(s => s with { RadioStations = [.. s.RadioStations, station] }, ct);
+            SettingsNormalizer.EnsureStationSaved(
+                await _configuration.UpdateAsync(s => s with { RadioStations = [.. s.RadioStations, station] }, ct),
+                station.Id);
         },
         L.F("radio.custom_added", name.Trim()));
 

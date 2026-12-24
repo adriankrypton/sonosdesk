@@ -17,15 +17,15 @@
     <Window.InputBindings>
         <KeyBinding Key="F5" Command="{Binding RescanCommand}" />
         <KeyBinding Key="OemComma" Modifiers="Control" Command="{Binding ShowSettingsCommand}" />
-        <KeyBinding Key="Space" Modifiers="Control" Command="{Binding SelectedGroup.PlayPauseCommand}" />
-        <KeyBinding Key="Right" Modifiers="Control" Command="{Binding SelectedGroup.NextCommand}" />
-        <KeyBinding Key="Left" Modifiers="Control" Command="{Binding SelectedGroup.PreviousCommand}" />
+        <KeyBinding Key="Space" Modifiers="Control" Command="{Binding PlayPauseActiveCommand}" />
+        <KeyBinding Key="Right" Modifiers="Control" Command="{Binding NextActiveCommand}" />
+        <KeyBinding Key="Left" Modifiers="Control" Command="{Binding PreviousActiveCommand}" />
         <KeyBinding Key="Up" Modifiers="Control" Command="{Binding VolumeUpCommand}" />
         <KeyBinding Key="Down" Modifiers="Control" Command="{Binding VolumeDownCommand}" />
-        <KeyBinding Key="M" Modifiers="Control" Command="{Binding SelectedGroup.ToggleMuteCommand}" />
-        <KeyBinding Key="MediaPlayPause" Command="{Binding SelectedGroup.PlayPauseCommand}" />
-        <KeyBinding Key="MediaNextTrack" Command="{Binding SelectedGroup.NextCommand}" />
-        <KeyBinding Key="MediaPreviousTrack" Command="{Binding SelectedGroup.PreviousCommand}" />
+        <KeyBinding Key="M" Modifiers="Control" Command="{Binding ToggleMuteActiveCommand}" />
+        <KeyBinding Key="MediaPlayPause" Command="{Binding PlayPauseActiveCommand}" />
+        <KeyBinding Key="MediaNextTrack" Command="{Binding NextActiveCommand}" />
+        <KeyBinding Key="MediaPreviousTrack" Command="{Binding PreviousActiveCommand}" />
     </Window.InputBindings>
 
     <Grid>
@@ -90,7 +90,7 @@
                      Background="Transparent" BorderThickness="0"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      AutomationProperties.Name="{l:T main.rooms_and_groups}"
-                     Visibility="{Binding HasGroups, Converter={StaticResource BoolToVisibility}}">
+                     Visibility="{Binding HasRoomItems, Converter={StaticResource BoolToVisibility}}">
                 <ListBox.Resources>
                     <DataTemplate DataType="{x:Type vm:GroupViewModel}">
                         <StackPanel Margin="0,2">
@@ -278,7 +278,7 @@
 
             <!-- Empty / loading state -->
             <StackPanel Grid.Row="2" Margin="8,24,8,0"
-                        Visibility="{Binding HasGroups, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
+                        Visibility="{Binding HasRoomItems, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
                 <ProgressBar IsIndeterminate="True" Height="4" Margin="0,0,0,16"
                              Visibility="{Binding IsSearching, Converter={StaticResource BoolToVisibility}}" />
                 <TextBlock Text="{Binding EmptyText}" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" />
@@ -305,6 +305,7 @@
                             <DataTemplate DataType="{x:Type vm:RoomPresetViewModel}">
                                 <Border x:Name="PresetRow" CornerRadius="6" Padding="6,4" Margin="0,1" Background="Transparent" Cursor="Hand"
                                         Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        Focusable="True" AutomationProperties.Name="{Binding Name}" KeyDown="OnPresetKeyDown"
                                         MouseLeftButtonUp="OnPresetClick">
                                     <Border.ToolTip>
                                         <TextBlock Text="{Binding RoomsText, StringFormat={l:T main.preset_tooltip}}" />
@@ -393,7 +394,7 @@
                 </Button>
                 <UniformGrid Columns="2">
                     <Button Margin="0,0,4,0" Command="{Binding PauseAllCommand}" ToolTip="{l:T main.pause_all_tooltip}"
-                            IsEnabled="{Binding HasGroups}">
+                            IsEnabled="{Binding HasRoomItems}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE769;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
                             <TextBlock Text="{l:T main.pause_all}" />

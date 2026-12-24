@@ -1,4 +1,6 @@
 {
+  "radio.already_saved": "Cette station est déjà enregistrée.",
+  "radio.list_full": "La liste des stations enregistrées est pleine ({0} au maximum).",
   "group.seek_failed": "Le déplacement dans le titre a échoué.",
   "group.sleep_cancelled": "Minuterie de veille de « {0} » désactivée.",
   "group.sleep_off": "Minuterie de veille : désactivée",

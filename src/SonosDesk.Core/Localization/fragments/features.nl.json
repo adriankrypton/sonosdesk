@@ -1,4 +1,6 @@
 {
+  "radio.already_saved": "Deze zender is al opgeslagen.",
+  "radio.list_full": "De lijst met opgeslagen zenders is vol (maximaal {0}).",
   "group.seek_failed": "Spoelen is niet gelukt.",
   "group.sleep_cancelled": "Slaaptimer voor ‘{0}’ uitgeschakeld.",
   "group.sleep_off": "Slaaptimer: uit",

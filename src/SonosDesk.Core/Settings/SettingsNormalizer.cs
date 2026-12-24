@@ -152,6 +152,18 @@ public static class SettingsNormalizer
             .Take(MaxRadioStations)
             .ToList();
 
+    // The list keeps each stream once and at most MaxRadioStations; tells the user when a station did not fit in.
+    public static void EnsureStationSaved(AppSettings settings, string id)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (settings.RadioStations.All(s => s.Id != id))
+        {
+            throw new SonosException(
+                SonosErrorKind.Rejected,
+                settings.RadioStations.Count >= MaxRadioStations ? L.F("radio.list_full", MaxRadioStations) : L.T("radio.already_saved"));
+        }
+    }
+
     public static bool IsSafeLogoFileName(string? name) =>
         name is { Length: > 4 and <= 80 }
         && name.EndsWith(".png", StringComparison.Ordinal)

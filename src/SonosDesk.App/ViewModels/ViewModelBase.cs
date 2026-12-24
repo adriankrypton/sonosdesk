@@ -12,12 +12,12 @@ public abstract class ViewModelBase(UserNotifier notifier, ILogger logger) : Obs
 
     protected ILogger Logger { get; } = logger;
 
-    protected async Task<bool> RunAsync(Func<CancellationToken, Task> operation, string? successMessage = null)
+    protected async Task<bool> RunAsync(Func<CancellationToken, Task> operation, string? successMessage = null, TimeSpan? timeout = null)
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var limit = new CancellationTokenSource(timeout ?? TimeSpan.FromSeconds(20));
         try
         {
-            await operation(timeout.Token);
+            await operation(limit.Token);
             if (successMessage is not null)
             {
                 Notifier.Show(successMessage, NotificationSeverity.Success);

@@ -1,4 +1,6 @@
 {
+  "radio.already_saved": "Questa stazione è già salvata.",
+  "radio.list_full": "L’elenco delle stazioni salvate è pieno (massimo {0}).",
   "group.seek_failed": "Lo spostamento nel brano non è riuscito.",
   "group.sleep_cancelled": "Timer di spegnimento di «{0}» disattivato.",
   "group.sleep_off": "Timer di spegnimento: disattivato",

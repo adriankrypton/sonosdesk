@@ -310,10 +310,24 @@ internal sealed class FakeSoapClient : IUpnpSoapClient
     public Task<IReadOnlyDictionary<string, string>> InvokeAsync(Uri controlUrl, string serviceType, string action, IReadOnlyList<KeyValuePair<string, string>> arguments, CancellationToken cancellationToken = default)
     {
         Calls.Add((controlUrl.Host, action, arguments));
+        if (Offline is { } error)
+        {
+            return FailAsync(error);
+        }
+
         IReadOnlyDictionary<string, string> result = Handlers.TryGetValue(action, out var handler)
             ? handler(arguments)
             : new Dictionary<string, string>();
         return Task.FromResult(result);
+    }
+
+    // Every call fails like on a real network: later, inside its task.
+    public SonosException? Offline { get; set; }
+
+    private static async Task<IReadOnlyDictionary<string, string>> FailAsync(SonosException error)
+    {
+        await Task.Delay(10);
+        throw error;
     }
 
     public IEnumerable<string> ActionsOn(string host) => Calls.Where(c => c.Host == host).Select(c => c.Action);

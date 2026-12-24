@@ -14,14 +14,25 @@ using SonosDesk.Core.Settings;
 namespace SonosDesk.App.ViewModels;
 
 // A Pioneer receiver, shown and operated like a Sonos room.
-public sealed partial class ReceiverViewModel : ViewModelBase, IDisposable
+public sealed partial class ReceiverViewModel : ViewModelBase, IActiveTarget, IDisposable
 {
+    // Read by screen readers for the row in the room list.
+    public override string ToString() => Name;
+
+    // Live radio only: no album, no skipping.
+    string? IActiveTarget.Album => null;
+
+    bool IActiveTarget.CanSkipNext => false;
+
+    bool IActiveTarget.CanSkipPrevious => false;
+
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2.5);
 
     private readonly IReceiverClient _client;
     private readonly ISonosConfigurationService _configuration;
     private readonly ISonosStateService _state;
     private readonly Func<string?, ImageSource?> _logoFor;
+    private readonly RadioArtwork _artwork;
     private readonly VolumeDebouncer _volume;
     private readonly VolumeDebouncer _tone;
     private bool _updatingTone;
@@ -37,6 +48,7 @@ public sealed partial class ReceiverViewModel : ViewModelBase, IDisposable
         ISonosStateService state,
         ObservableCollection<RadioStationViewModel> stations,
         Func<string?, ImageSource?> logoFor,
+        RadioArtwork artwork,
         UserNotifier notifier,
         ILogger logger)
         : base(notifier, logger)
@@ -45,6 +57,7 @@ public sealed partial class ReceiverViewModel : ViewModelBase, IDisposable
         _configuration = configuration;
         _state = state;
         _logoFor = logoFor;
+        _artwork = artwork;
         Stations = stations;
         Config = config;
         _volume = new VolumeDebouncer((percent, ct) => _client.SetVolumeStepAsync(Config, PioneerProtocol.PercentToStep(percent), ct));
@@ -373,9 +386,15 @@ public sealed partial class ReceiverViewModel : ViewModelBase, IDisposable
     public void AdjustVolume(int delta) => Volume = Math.Clamp(Volume + delta, 0, 100);
 
     // Play/pause like Sonos: a live stream stops; play resumes the last station (or the first saved one).
-    [RelayCommand]
+    // While a station is starting, the same button calls the start off.
+    [RelayCommand(AllowConcurrentExecutions = true)]
     public Task PlayPauseAsync()
     {
+        if (_start is not null)
+        {
+            return CancelStartAsync();
+        }
+
         if (IsPlaying)
         {
             return StopAsync();
@@ -385,21 +404,50 @@ public sealed partial class ReceiverViewModel : ViewModelBase, IDisposable
         return station is null ? Task.CompletedTask : PlayStationAsync(station);
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private Task PlayRadioStationAsync(RadioStationViewModel? station) =>
         station is null ? Task.CompletedTask : PlayStationAsync(station.Station);
 
+    // The start in progress; another station or play/pause replaces it.
+    private CancellationTokenSource? _start;
+
+    private async Task CancelStartAsync()
+    {
+        var start = _start;
+        _start = null;
+        IsBuffering = false;
+        start?.Cancel();
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            await _client.StopAsync(Config, timeout.Token);
+        }
+        catch (Exception ex) when (ex is SonosException or OperationCanceledException)
+        {
+            Logger.LogDebug("Nothing to stop on {Host}: {Message}", Host, ex.Message);
+        }
+
+        await RefreshAsync();
+    }
+
     public async Task PlayStationAsync(RadioStation station)
     {
+        // Power-on, stream check and buffering can take a moment.
+        using var start = new CancellationTokenSource(TimeSpan.FromSeconds(85));
+        var previous = _start;
+        _start = start;
+        previous?.Cancel();
         _playError = null;
         _playErrorStation = station.Name;
         IsBuffering = true;
         LastStation = station;
         try
         {
-            // Power-on, stream check and buffering can take a moment.
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(85));
-            await _client.PlayStreamAsync(Config, station.StreamUrl, station.Name, timeout.Token);
+            await _client.PlayStreamAsync(Config, station.StreamUrl, station.Name, start.Token);
+        }
+        catch (Exception ex) when (!ReferenceEquals(_start, start) && (ex is SonosException or OperationCanceledException))
+        {
+            return; // called off or replaced by another station
         }
         catch (SonosException ex)
         {
@@ -413,7 +461,11 @@ public sealed partial class ReceiverViewModel : ViewModelBase, IDisposable
         }
         finally
         {
-            IsBuffering = false;
+            if (ReferenceEquals(_start, start))
+            {
+                _start = null;
+                IsBuffering = false;
+            }
         }
 
         await RefreshAsync();
@@ -446,13 +498,20 @@ public sealed partial class ReceiverViewModel : ViewModelBase, IDisposable
     // The chip is bound two-way, so IsLinked already holds the requested state.
     private Task ToggleRoomAsync(ReceiverRoomChip chip) => SetLinkedRoomAsync(chip.IsLinked ? chip.RoomName : null);
 
-    private void UpdateRoomChips()
+    // Called again whenever the Sonos rooms change; they are often found after this page is already open.
+    internal void UpdateRoomChips()
     {
         var rooms = _state.Topology.Rooms.Select(r => r.RoomName).Distinct(StringComparer.CurrentCultureIgnoreCase)
             .Order(StringComparer.CurrentCultureIgnoreCase).ToList();
         if (LinkedRoom is { Length: > 0 } linked && !rooms.Contains(linked, StringComparer.CurrentCultureIgnoreCase))
         {
             rooms.Add(linked);
+        }
+
+        if (RoomChips.Select(c => c.RoomName).SequenceEqual(rooms, StringComparer.Ordinal)
+            && RoomChips.All(c => c.IsLinked == string.Equals(c.RoomName, LinkedRoom, StringComparison.CurrentCultureIgnoreCase)))
+        {
+            return;
         }
 
         RoomChips.Clear();
@@ -510,6 +569,21 @@ public sealed partial class ReceiverViewModel : ViewModelBase, IDisposable
 
         AlbumArt = IsPlaying ? _logoFor(StationName) : null;
         OnPropertyChanged(nameof(SourceText));
+    }
+
+    // For the Discord status, null unless the receiver plays a SonosDesk stream. The song comes straight from
+    // the stream: away from the receiver page its status is only polled every 20 seconds.
+    public NowListening? Listening()
+    {
+        if (!IsReachable || !IsPlaying || StationName is not { Length: > 0 } station)
+        {
+            return null;
+        }
+
+        var saved = Stations.FirstOrDefault(s => string.Equals(s.Name, station, StringComparison.CurrentCultureIgnoreCase))?.Station
+            ?? (LastStation is { } last && string.Equals(Branding.StripVia(last.Name), station, StringComparison.Ordinal) ? last : null);
+        var content = _client.CurrentSongTitle(Config);
+        return NowListening.ForRadio(station, content, _artwork.CoverFor(content), _artwork.LogoFor(station, saved?.FaviconUrl));
     }
 
     private async Task RunAndRefreshAsync(Func<CancellationToken, Task> action)

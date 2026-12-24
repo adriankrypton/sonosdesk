@@ -19,7 +19,7 @@ public sealed class MediaSessionController : IDisposable
     private readonly ILogger<MediaSessionController> _logger;
     private MediaPlayer? _player;
     private SystemMediaTransportControls? _controls;
-    private GroupViewModel? _observed;
+    private IActiveTarget? _observed;
     private bool _updatePending;
     private object? _lastArt;
 
@@ -74,7 +74,7 @@ public sealed class MediaSessionController : IDisposable
             _controls.IsEnabled = true;
             _controls.ButtonPressed += OnButtonPressed;
             _lastArt = null;
-            Observe(_viewModel.SelectedGroup);
+            Observe(_viewModel.ActiveTarget);
         }
         catch (Exception ex)
         {
@@ -108,34 +108,34 @@ public sealed class MediaSessionController : IDisposable
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.SelectedGroup) && _controls is not null)
+        if (e.PropertyName == nameof(MainViewModel.ActiveTarget) && _controls is not null)
         {
-            Observe(_viewModel.SelectedGroup);
+            Observe(_viewModel.ActiveTarget);
         }
     }
 
-    private void Observe(GroupViewModel? group)
+    private void Observe(IActiveTarget? target)
     {
         if (_observed is not null)
         {
-            _observed.PropertyChanged -= OnGroupChanged;
+            _observed.PropertyChanged -= OnTargetChanged;
         }
 
-        _observed = group;
-        if (group is not null)
+        _observed = target;
+        if (target is not null)
         {
-            group.PropertyChanged += OnGroupChanged;
+            target.PropertyChanged += OnTargetChanged;
         }
 
         _lastArt = null;
         ScheduleUpdate();
     }
 
-    private void OnGroupChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnTargetChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(GroupViewModel.DisplayTitle) or nameof(GroupViewModel.DisplayArtist)
-            or nameof(GroupViewModel.IsPlaying) or nameof(GroupViewModel.AlbumArt) or nameof(GroupViewModel.Album)
-            or nameof(GroupViewModel.CanSkipNext) or nameof(GroupViewModel.CanSkipPrevious) or nameof(GroupViewModel.Name))
+        if (e.PropertyName is nameof(IActiveTarget.DisplayTitle) or nameof(IActiveTarget.DisplayArtist)
+            or nameof(IActiveTarget.IsPlaying) or nameof(IActiveTarget.AlbumArt) or nameof(IActiveTarget.Album)
+            or nameof(IActiveTarget.CanSkipNext) or nameof(IActiveTarget.CanSkipPrevious) or nameof(IActiveTarget.Name))
         {
             ScheduleUpdate();
         }
@@ -165,8 +165,8 @@ public sealed class MediaSessionController : IDisposable
 
         try
         {
-            var group = _observed;
-            if (group is null)
+            var target = _observed;
+            if (target is null)
             {
                 controls.PlaybackStatus = MediaPlaybackStatus.Closed;
                 controls.DisplayUpdater.ClearAll();
@@ -176,22 +176,22 @@ public sealed class MediaSessionController : IDisposable
 
             controls.IsPlayEnabled = true;
             controls.IsPauseEnabled = true;
-            controls.IsNextEnabled = group.CanSkipNext;
-            controls.IsPreviousEnabled = group.CanSkipPrevious;
-            controls.PlaybackStatus = group.IsPlaying ? MediaPlaybackStatus.Playing
-                : group.HasTrack ? MediaPlaybackStatus.Paused
+            controls.IsNextEnabled = target.CanSkipNext;
+            controls.IsPreviousEnabled = target.CanSkipPrevious;
+            controls.PlaybackStatus = target.IsPlaying ? MediaPlaybackStatus.Playing
+                : target.DisplayTitle is not null ? MediaPlaybackStatus.Paused
                 : MediaPlaybackStatus.Stopped;
 
             var display = controls.DisplayUpdater;
             display.Type = MediaPlaybackType.Music;
-            display.MusicProperties.Title = group.DisplayTitle ?? group.Name;
-            display.MusicProperties.Artist = group.DisplayArtist ?? group.StationName ?? string.Empty;
-            display.MusicProperties.AlbumTitle = group.Album ?? string.Empty;
-            display.MusicProperties.AlbumArtist = group.Name;
-            if (!ReferenceEquals(_lastArt, group.AlbumArt))
+            display.MusicProperties.Title = target.DisplayTitle ?? target.Name;
+            display.MusicProperties.Artist = target.DisplayArtist ?? target.StationName ?? string.Empty;
+            display.MusicProperties.AlbumTitle = target.Album ?? string.Empty;
+            display.MusicProperties.AlbumArtist = target.Name;
+            if (!ReferenceEquals(_lastArt, target.AlbumArt))
             {
-                _lastArt = group.AlbumArt;
-                display.Thumbnail = CreateThumbnail(group.AlbumArt as BitmapSource);
+                _lastArt = target.AlbumArt;
+                display.Thumbnail = CreateThumbnail(target.AlbumArt as BitmapSource);
             }
 
             display.Update();
@@ -223,11 +223,11 @@ public sealed class MediaSessionController : IDisposable
         var button = args.Button;
         _dispatcher.Post(() =>
         {
-            var group = _observed;
+            var target = _observed;
             switch (button)
             {
-                case SystemMediaTransportControlsButton.Play when group is { IsPlaying: false }:
-                case SystemMediaTransportControlsButton.Pause when group is { IsPlaying: true }:
+                case SystemMediaTransportControlsButton.Play when target is { IsPlaying: false }:
+                case SystemMediaTransportControlsButton.Pause when target is { IsPlaying: true }:
                     _ = _viewModel.TogglePlayPauseActiveAsync();
                     break;
                 case SystemMediaTransportControlsButton.Next:
@@ -236,7 +236,7 @@ public sealed class MediaSessionController : IDisposable
                 case SystemMediaTransportControlsButton.Previous:
                     _ = _viewModel.PreviousActiveAsync();
                     break;
-                case SystemMediaTransportControlsButton.Stop when group is { IsPlaying: true }:
+                case SystemMediaTransportControlsButton.Stop when target is { IsPlaying: true }:
                     _ = _viewModel.TogglePlayPauseActiveAsync();
                     break;
             }

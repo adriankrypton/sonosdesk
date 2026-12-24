@@ -205,6 +205,117 @@ public class ReceiverSyncServiceTests
         Assert.Equal(["blocked"], notices);
     }
 
+    [Fact]
+    public async Task Coupling_again_starts_the_same_station_again()
+    {
+        var sync = CreateService();
+        await sync.ProcessAsync(Snapshot(TransportState.Playing, Stream));
+
+        await _configuration.UpdateAsync(s => s with { Receivers = [s.Receivers[0] with { LinkedRoom = null }] });
+        sync.ForgetUnlinked(_configuration.Current);
+        await _configuration.UpdateAsync(s => s with { Receivers = [s.Receivers[0] with { LinkedRoom = "Küche" }] });
+        await sync.ProcessAsync(Snapshot(TransportState.Playing, Stream));
+
+        Assert.Equal(2, _receiver.Calls.Count(c => c.StartsWith("play", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task A_receiver_that_does_not_answer_is_stopped_once_it_does()
+    {
+        var sync = CreateService();
+        await sync.ProcessAsync(Snapshot(TransportState.Playing, Stream));
+        var answer = _receiver.Status with { Transport = TransportState.Playing };
+
+        _receiver.Status = ReceiverStatus.Unreachable;
+        await sync.ProcessAsync(Snapshot(TransportState.Paused, Stream));
+        Assert.DoesNotContain("stop", _receiver.Calls);
+
+        _receiver.Status = answer;
+        _receiver.PlayingRelay = true;
+        await sync.ProcessAsync(Snapshot(TransportState.Paused, Stream));
+        Assert.Contains("stop", _receiver.Calls);
+    }
+
+    private async Task<(QuickActionExecutor Executor, FakeControlService Sonos)> CreateExecutorAsync()
+    {
+        await _configuration.UpdateAsync(s => s with
+        {
+            VolumeFadeMilliseconds = 0,
+            RadioStations = [new SavedRadioStation { Id = "a", Name = "1LIVE", StreamUrl = "http://a.example/s" }, new SavedRadioStation { Id = "b", Name = "Bollerwagen", StreamUrl = "http://b.example/s" }],
+        });
+        var sonos = new FakeControlService();
+        return (new QuickActionExecutor(sonos, _configuration, NullLogger<QuickActionExecutor>.Instance, null, _receiver), sonos);
+    }
+
+    private static QuickAction Action(QuickActionStepKind kind, string? room, int? value = null, string? argument = null) =>
+        new() { Id = "q", Name = "Test", Steps = [new QuickActionStep { Kind = kind, Room = room, Value = value, Argument = argument }] };
+
+    [Fact]
+    public async Task Quick_actions_work_on_a_receiver_like_on_a_room()
+    {
+        var (executor, sonos) = await CreateExecutorAsync();
+
+        Assert.True((await executor.ExecuteAsync(Action(QuickActionStepKind.PlayRadioStation, "Pioneer", argument: "bollerwagen"), null)).Success);
+        _receiver.PlayingRelay = true;
+        _receiver.Station = "Bollerwagen";
+        Assert.True((await executor.ExecuteAsync(Action(QuickActionStepKind.TogglePlayPause, null), "Büro", default, "Pioneer")).Success);
+        _receiver.PlayingRelay = false;
+        _receiver.Station = null;
+        Assert.True((await executor.ExecuteAsync(Action(QuickActionStepKind.TogglePlayPause, null), "Büro", default, "Pioneer")).Success);
+        Assert.True((await executor.ExecuteAsync(Action(QuickActionStepKind.AdjustVolume, "Pioneer", value: 5), null)).Success);
+
+        // The station that was stopped starts again, not just the first saved one.
+        Assert.Equal(["play:http://b.example/s|Bollerwagen", "stop", "play:http://b.example/s|Bollerwagen"], _receiver.Calls.Take(3));
+        Assert.StartsWith("volume:", _receiver.Calls[3], StringComparison.Ordinal);
+        Assert.Empty(sonos.Calls);
+
+        // Steps only Sonos can do keep going to the active room.
+        await executor.ExecuteAsync(Action(QuickActionStepKind.Next, null), "Büro", default, "Pioneer");
+        Assert.Equal(["next:G2"], sonos.Calls);
+    }
+
+    [Fact]
+    public async Task Pause_all_includes_a_receiver_playing_a_station()
+    {
+        var (executor, _) = await CreateExecutorAsync();
+        Assert.Equal(0, await executor.PauseAllAsync());
+
+        _receiver.Station = "Bollerwagen";
+        _receiver.PlayingRelay = true;
+
+        Assert.Equal(1, await executor.PauseAllAsync());
+        Assert.Contains("stop", _receiver.Calls);
+    }
+
+    [Fact]
+    public async Task A_missing_room_does_not_keep_the_others_from_their_volume()
+    {
+        var (executor, sonos) = await CreateExecutorAsync();
+        var profile = new VolumeProfile { Name = "Abend", Rooms = [new RoomVolume("Wohnzimmer", 10), new RoomVolume("Move", 20), new RoomVolume("Büro", 30)] };
+
+        var error = await Assert.ThrowsAsync<SonosException>(() => executor.ApplyVolumeProfileAsync(profile, null));
+
+        Assert.Contains("Move", error.Message, StringComparison.Ordinal);
+        Assert.Equal(["playervolume:LIVING=10", "playervolume:OFFICE=30"], sonos.Calls);
+    }
+
+    [Fact]
+    public void Display_text_survives_emoji()
+    {
+        Assert.Equal("Wham - Last Christmas", PioneerProtocol.ToDisplayText("🎄 Wham - Last Christmas 🎅"));
+        Assert.Equal("Radio - via SonosDesk", PioneerProtocol.DisplayTitle("Radio 🎶"));
+    }
+
+    [Fact]
+    public void Saving_a_station_twice_is_reported()
+    {
+        var first = new SavedRadioStation { Id = "a", Name = "1LIVE", StreamUrl = "http://a.example/s" };
+        var settings = SettingsNormalizer.Normalize(new AppSettings { RadioStations = [first, first with { Id = "b" }] });
+
+        SettingsNormalizer.EnsureStationSaved(settings, "a");
+        Assert.Equal(SonosErrorKind.Rejected, Assert.Throws<SonosException>(() => SettingsNormalizer.EnsureStationSaved(settings, "b")).Kind);
+    }
+
     private sealed class FakeReceiverClient : IReceiverClient
     {
         public List<string> Calls { get; } = [];
@@ -249,7 +360,9 @@ public class ReceiverSyncServiceTests
 
         public bool IsPlayingRelayStream(ReceiverConfig receiver, ReceiverStatus status) => PlayingRelay;
 
-        public string? CurrentStationName(ReceiverConfig receiver) => null;
+        public string? Station { get; set; }
+
+        public string? CurrentStationName(ReceiverConfig receiver) => Station;
 
         public string? CurrentSongTitle(ReceiverConfig receiver) => null;
 

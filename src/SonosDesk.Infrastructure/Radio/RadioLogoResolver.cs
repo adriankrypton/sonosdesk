@@ -42,6 +42,7 @@ public sealed class RadioLogoResolver(
         catch (SonosException ex)
         {
             logger.LogDebug("Logo lookup for a station failed: {Message}", ex.Message);
+            return null; // no answer is not "no logo": ask again next time
         }
 
         lock (_gate)

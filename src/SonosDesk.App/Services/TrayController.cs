@@ -13,7 +13,7 @@ public sealed class TrayController : IDisposable
     private readonly MainViewModel _viewModel;
     private readonly IAppShell _shell;
     private readonly ISonosConfigurationService _configuration;
-    private GroupViewModel? _observed;
+    private IActiveTarget? _observed;
 
     public TrayController(TrayIcon tray, MainViewModel viewModel, IAppShell shell, ISonosConfigurationService configuration)
     {
@@ -30,7 +30,7 @@ public sealed class TrayController : IDisposable
         _tray.MenuProvider = BuildMenu;
         _viewModel.PropertyChanged += OnViewModelChanged;
         L.LanguageChanged += OnLanguageChanged;
-        Observe(_viewModel.SelectedGroup);
+        Observe(_viewModel.ActiveTarget);
         _tray.Show();
     }
 
@@ -197,7 +197,7 @@ public sealed class TrayController : IDisposable
             });
         }
 
-        items.Add(TrayMenuItem.Action(L.T("tray.pause_all"), () => _viewModel.PauseAllCommand.Execute(null), _viewModel.Groups.Count > 0));
+        items.Add(TrayMenuItem.Action(L.T("tray.pause_all"), () => _viewModel.PauseAllCommand.Execute(null), _viewModel.HasRoomItems));
         items.Add(TrayMenuItem.Separator);
         if (_viewModel.Updates.AvailableUpdate is { } update)
         {
@@ -220,32 +220,32 @@ public sealed class TrayController : IDisposable
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.SelectedGroup))
+        if (e.PropertyName == nameof(MainViewModel.ActiveTarget))
         {
-            Observe(_viewModel.SelectedGroup);
+            Observe(_viewModel.ActiveTarget);
         }
     }
 
-    private void Observe(GroupViewModel? group)
+    private void Observe(IActiveTarget? target)
     {
         if (_observed is not null)
         {
-            _observed.PropertyChanged -= OnGroupChanged;
+            _observed.PropertyChanged -= OnTargetChanged;
         }
 
-        _observed = group;
-        if (group is not null)
+        _observed = target;
+        if (target is not null)
         {
-            group.PropertyChanged += OnGroupChanged;
+            target.PropertyChanged += OnTargetChanged;
         }
 
         UpdateTooltip();
     }
 
-    private void OnGroupChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnTargetChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(GroupViewModel.DisplayTitle) or nameof(GroupViewModel.DisplayArtist)
-            or nameof(GroupViewModel.IsPlaying) or nameof(GroupViewModel.IsBuffering) or nameof(GroupViewModel.Name) or nameof(GroupViewModel.Volume))
+        if (e.PropertyName is nameof(IActiveTarget.DisplayTitle) or nameof(IActiveTarget.DisplayArtist)
+            or nameof(IActiveTarget.IsPlaying) or nameof(IActiveTarget.IsBuffering) or nameof(IActiveTarget.Name) or nameof(IActiveTarget.Volume))
         {
             UpdateTooltip();
         }
@@ -253,17 +253,17 @@ public sealed class TrayController : IDisposable
 
     private void UpdateTooltip()
     {
-        var group = _observed;
-        if (group is null)
+        var target = _observed;
+        if (target is null)
         {
             _tray.SetTooltip("SonosDesk");
             return;
         }
 
-        var state = group.IsBuffering ? L.T("tray.buffering") : group.IsPlaying ? "▶" : "❚❚";
-        var track = group.DisplayTitle is { } title
-            ? (group.DisplayArtist is { } artist ? $"{title} – {artist}" : title)
+        var state = target.IsBuffering ? L.T("tray.buffering") : target.IsPlaying ? "▶" : "❚❚";
+        var track = target.DisplayTitle is { } title
+            ? (target.DisplayArtist is { } artist ? $"{title} – {artist}" : title)
             : L.T("tray.ready");
-        _tray.SetTooltip($"{group.Name} · {group.Volume} %\n{state} {track}");
+        _tray.SetTooltip($"{target.Name} · {target.Volume} %\n{state} {track}");
     }
 }

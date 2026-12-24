@@ -13,8 +13,11 @@ using SonosDesk.Core.Services;
 
 namespace SonosDesk.App.ViewModels;
 
-public sealed partial class GroupViewModel : ViewModelBase
+public sealed partial class GroupViewModel : ViewModelBase, IActiveTarget
 {
+    // Read by screen readers for the row in the room list.
+    public override string ToString() => Name;
+
     private readonly ISonosControlService _control;
     private readonly ISonosStateService _state;
     private readonly IUiDispatcher _dispatcher;
@@ -403,8 +406,7 @@ public sealed partial class GroupViewModel : ViewModelBase
         }
     }
 
-    private static Uri? Shareable(Uri? uri) =>
-        uri is { IsAbsoluteUri: true, Scheme: "https", HostNameType: UriHostNameType.Dns } && uri.Host.Contains('.', StringComparison.Ordinal) ? uri : null;
+    private static Uri? Shareable(Uri? uri) => RadioArtwork.Shareable(uri);
 
     private Uri? TrackCoverFor(PlaybackState playback)
     {

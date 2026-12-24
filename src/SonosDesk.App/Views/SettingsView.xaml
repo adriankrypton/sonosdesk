@@ -24,7 +24,7 @@
         <Grid Margin="32,24,32,8">
             <StackPanel Orientation="Horizontal">
                 <Button Style="{StaticResource IconButtonStyle}" Content="&#xE72B;" Margin="-8,0,8,0"
-                        Command="{Binding DataContext.ShowNowPlayingCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                        Command="{Binding DataContext.GoBackCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                         ToolTip="{l:T common.back}" AutomationProperties.Name="{l:T common.back}" />
                 <TextBlock Text="{l:T settings.title}" Style="{DynamicResource TitleTextBlockStyle}" VerticalAlignment="Center" />
             </StackPanel>
@@ -115,15 +115,19 @@
                         <CheckBox IsChecked="{Binding DiscordPresence}" Content="{l:T settings.discord.enable}" />
                         <TextBlock Style="{StaticResource SettingHintStyle}" Margin="28,2,0,0"
                                    Text="{l:T settings.discord.enable_hint}" />
-                        <StackPanel IsEnabled="{Binding DiscordPresence}">
+                        <StackPanel IsEnabled="{Binding DiscordPresence}" Margin="0,8,0,0">
                             <Grid Style="{StaticResource RowStyle}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="240" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="{l:T settings.discord.status}" Style="{StaticResource SettingLabelStyle}" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{l:T settings.discord.status}" Style="{StaticResource SettingLabelStyle}" />
+                                    <TextBlock Text="{l:T settings.discord.link_hint}" Style="{StaticResource SettingHintStyle}" Margin="0,2,16,0"
+                                               Visibility="{Binding DiscordStatusNeedsStation, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
                                 <ComboBox Grid.Column="1" ItemsSource="{Binding DiscordStatusLines}" SelectedItem="{Binding SelectedDiscordStatusLine}"
-                                          AutomationProperties.Name="{l:T settings.discord.status}" />
+                                          VerticalAlignment="Center" AutomationProperties.Name="{l:T settings.discord.status}" />
                             </Grid>
                             <Grid Style="{StaticResource RowStyle}">
                                 <Grid.ColumnDefinitions>
@@ -136,11 +140,10 @@
                             </Grid>
                             <CheckBox Margin="0,8,0,0" IsChecked="{Binding DiscordShowStation}" Content="{l:T settings.discord.show_station}" />
                             <CheckBox Margin="0,8,0,0" IsChecked="{Binding DiscordShowTime}" Content="{l:T settings.discord.show_time}" />
+                            <CheckBox Margin="0,8,0,0" IsChecked="{Binding DiscordMaskSwearWords}" Content="{l:T settings.discord.mask}" />
                             <CheckBox Margin="0,8,0,0" IsChecked="{Binding DiscordShowSonosDesk}" Content="{l:T settings.discord.show_sonosdesk}" />
                             <TextBlock Style="{StaticResource SettingHintStyle}" Margin="28,2,0,0"
                                        Text="{l:T settings.discord.show_sonosdesk_hint}" />
-                            <TextBlock Style="{StaticResource SettingHintStyle}" Margin="0,8,0,0"
-                                       Text="{l:T settings.discord.link_hint}" />
                         </StackPanel>
                         <Expander Header="{l:T settings.discord.app_id}" Margin="0,12,0,0" IsEnabled="{Binding DiscordPresence}">
                             <StackPanel Margin="0,8,0,0">

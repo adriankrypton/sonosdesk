@@ -1,4 +1,6 @@
 {
+  "radio.already_saved": "Ta stacja jest już zapisana.",
+  "radio.list_full": "Lista zapisanych stacji jest pełna (maksymalnie {0}).",
   "group.seek_failed": "Przewijanie nie powiodło się.",
   "group.sleep_cancelled": "Wyłącznik czasowy dla „{0}” wyłączony.",
   "group.sleep_off": "Wyłącznik czasowy: wyłączony",

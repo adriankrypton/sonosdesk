@@ -122,8 +122,16 @@ async function reportWindowInputs(askPermission) {
   return devices;
 }
 
+// The session that should be recording. Opening the input takes a while (the first time macOS asks for
+// permission); when the session ends meanwhile, the input must not stay open.
+let wantedSession = null;
+
 export async function onCaptureRequest(request) {
   if (request?.action === 'stop') {
+    if (!request.session || request.session === wantedSession) {
+      wantedSession = null;
+    }
+
     stopRecording(request.session);
     return;
   }
@@ -133,11 +141,17 @@ export async function onCaptureRequest(request) {
   }
 
   stopRecording();
+  wantedSession = request.session;
+  const ended = () => wantedSession !== request.session;
   const server = state.server;
   let stream = null;
   let context = null;
   try {
     await window.sonosdesk.askMicrophone();
+    if (ended()) {
+      return;
+    }
+
     stream = await navigator.mediaDevices.getUserMedia({
       audio: {
         deviceId: { exact: request.deviceId },
@@ -147,8 +161,18 @@ export async function onCaptureRequest(request) {
         channelCount: { ideal: 2 },
       },
     });
+    if (ended()) {
+      release(stream, context);
+      return;
+    }
+
     context = new AudioContext({ sampleRate: request.sampleRate || 48000, latencyHint: 'playback' });
     await context.audioWorklet.addModule('js/pcm-worklet.js');
+    if (ended()) {
+      release(stream, context);
+      return;
+    }
+
     const source = context.createMediaStreamSource(stream);
     const recorder = new AudioWorkletNode(context, 'pcm-capture', { channelCount: 2, channelCountMode: 'explicit', outputChannelCount: [1] });
     // The graph only runs when it reaches the output; the gain keeps it silent.
@@ -167,12 +191,23 @@ export async function onCaptureRequest(request) {
         socket.send(event.data);
       }
     };
+    socket.onclose = () => stopRecording(request.session);
     recording = { session: request.session, stream, context, socket };
     await context.resume();
   } catch {
-    stream?.getTracks().forEach((track) => track.stop());
-    context?.close();
+    release(stream, context);
+    if (ended()) {
+      return;
+    }
+
     notify(t('pcaudio.permission_denied'), 'error');
+  }
+}
+
+function release(stream, context) {
+  stream?.getTracks().forEach((track) => track.stop());
+  if (context && context.state !== 'closed') {
+    context.close();
   }
 }
 
@@ -183,7 +218,6 @@ function stopRecording(session) {
 
   const { stream, context, socket } = recording;
   recording = null;
-  stream.getTracks().forEach((track) => track.stop());
-  context.close();
+  release(stream, context);
   socket.close();
 }

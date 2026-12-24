@@ -179,6 +179,29 @@ public class AutomationSchedulerTests
         Assert.False(AutomationScheduler.IsDue(Rule(7, 30) with { Enabled = false }, monday, monday.AddMinutes(1)));
     }
 
+    // Germany 2026: 29 March 02:00 → 03:00, 25 October 03:00 → 02:00.
+    [Theory]
+    [InlineData(2, 30, "2026-03-29T00:00:00Z", 1)] // skipped on the clock: once, an hour later
+    [InlineData(2, 5, "2026-03-29T00:00:00Z", 1)]
+    [InlineData(3, 30, "2026-03-29T00:00:00Z", 1)]
+    [InlineData(2, 30, "2026-10-24T23:00:00Z", 1)] // comes twice: only the first time
+    [InlineData(1, 30, "2026-10-24T23:00:00Z", 1)]
+    [InlineData(6, 0, "2026-10-24T23:00:00Z", 0)]
+    public void Rules_run_exactly_once_when_the_clocks_change(int hour, int minute, string from, int expected)
+    {
+        var berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+        var previous = DateTimeOffset.Parse(from, System.Globalization.CultureInfo.InvariantCulture);
+        var runs = 0;
+        for (var i = 0; i < 4 * 60 * 3; i++)
+        {
+            var now = previous.AddSeconds(20);
+            runs += AutomationScheduler.IsDue(Rule(hour, minute), previous, now, berlin) ? 1 : 0;
+            previous = now;
+        }
+
+        Assert.Equal(expected, runs);
+    }
+
     [Fact]
     public async Task Scheduler_can_be_disposed_twice_like_on_exit()
     {

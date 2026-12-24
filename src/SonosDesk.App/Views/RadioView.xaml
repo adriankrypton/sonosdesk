@@ -107,7 +107,7 @@
             <Grid>
                 <StackPanel Orientation="Horizontal">
                     <Button Style="{StaticResource IconButtonStyle}" Content="&#xE72B;" Margin="-8,0,8,0"
-                            Command="{Binding DataContext.ShowNowPlayingCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            Command="{Binding DataContext.GoBackCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                             ToolTip="{l:T radio.back}" AutomationProperties.Name="{l:T radio.back}" />
                     <TextBlock Text="{l:T radio.title}" Style="{DynamicResource TitleTextBlockStyle}" VerticalAlignment="Center" />
                 </StackPanel>

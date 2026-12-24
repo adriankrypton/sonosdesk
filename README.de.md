@@ -54,6 +54,12 @@ eigenen App kann ich meinen Ideen freien Lauf lassen.
 
 ## Versionshinweise
 
+### 0.2.3 – 24. Dezember 2026
+
+- **Discord-Status auch für Pioneer-Receiver**; Schimpfwörter werden dort zensiert (abschaltbar)
+- **Receiver**: Der Stream erholt sich nach Unterbrechungen und verträgt Emojis in Titeln; Tastenkürzel, Medientasten und Schnellaktionen folgen dem aktiven Receiver; Ein/Aus-Taste auf seiner Seite
+- Einstellungen gehen nicht mehr verloren, wenn ihre Datei beim Start gesperrt ist; Zeitpläne laufen bei der Zeitumstellung richtig; viele kleinere Korrekturen
+
 ### 0.2.2 – 11. Dezember 2026
 
 - **Discord-Status (Beta, Windows)**: den aktuellen Song als *Hört …* in Discord zeigen, mit Cover oder Senderlogo
@@ -261,7 +267,7 @@ Windows in den Einstellungen änderbar). Ganz beenden kannst du es mit **Beenden
 | --- | --- | --- |
 | Überall (anpassbar) | `Strg+Alt+P` Abspielen/Pause · `Strg+Alt+←/→` zurück/vor · `Strg+Alt+↑/↓` Lautstärke | dasselbe mit `⌃ Control` + `⌥ Option` |
 | Medientasten | Abspielen/Pause, vor, zurück im aktiven Raum (abschaltbar) | dasselbe (macOS fragt nach der Berechtigung *Bedienungshilfen*) |
-| Hauptfenster | `F5` neu suchen · `Strg+Leertaste` Abspielen/Pause · `Strg+←/→` Titel · `Strg+↑/↓` Lautstärke · `Strg+M` stumm · `Strg+,` Einstellungen | `F5` · `⌘Leertaste` · `⌘←/→` · `⌘↑/↓` · `⌘,` Einstellungen · `⌘Q` beenden |
+| Hauptfenster | `F5` neu suchen · `Strg+Leertaste` Abspielen/Pause · `Strg+←/→` Titel · `Strg+↑/↓` Lautstärke · `Strg+M` stumm · `Strg+,` Einstellungen | `F5` · `⌃Leertaste` · `⌘←/→` · `⌘↑/↓` · `⌘,` Einstellungen · `⌘Q` beenden |
 
 ## Probleme lösen
 
@@ -301,9 +307,10 @@ und verbindet sich nur für Folgendes mit dem Internet:
 | --- | --- | --- |
 | Lautsprecher, TCP 1400 / UDP 1900 (lokal) | Suche, Steuerung, Metadaten, Cover | – |
 | Lokales DNS | Hostname in der Lautsprecher-Info | nur beim Öffnen von *Info* |
-| Cover- und Logo-Server (HTTPS) | Albumcover und Senderlogos | – |
+| Cover- und Logo-Server (HTTPS; als `http://` gelistete Adressen werden über HTTPS geöffnet) | Albumcover und Senderlogos | – |
+| `itunes.apple.com` | Cover zum Song im Radio (Interpret und Titel werden gesendet) | ja, in den Einstellungen (Windows) |
 | `*.api.radio-browser.info` | Radioverzeichnis | nur auf der Radio-Seite |
-| Server der Radiostreams | aktuellen Song eines Senders lesen (ICY-Metadaten) | ja, in den Einstellungen |
+| Server der Radiostreams | aktuellen Song eines Senders lesen (ICY-Metadaten) | ja, in den Einstellungen (Windows) |
 | `api.github.com` | nach neuer Version suchen | ja, in den Einstellungen |
 | AV-Receiver → Computer (lokal, zufälliger TCP-Port) | der Receiver holt Internetradio-Streams bei SonosDesk ab | nur solange ein Receiver einen Stream spielt |
 | AV-Receiver, TCP 8102 / 8080 (lokal) | Pioneer-Netzwerksteuerung und Media-Renderer | nur mit Receivern |
